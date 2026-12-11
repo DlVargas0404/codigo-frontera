@@ -46,14 +46,14 @@
             <button class="tab" id="tabRegistro" type="button">Soy nuevo</button>
           </div>
           <form id="formEntrar" class="grid2" autocomplete="off">
-            <label class="full">Colegio<select id="enColegio" required></select></label>
+            <label class="full">Colegio<input type="hidden" id="enColegio"><div class="combo" data-for="enColegio" data-placeholder="Escribe el nombre de tu colegio…"></div></label>
             <label>Seudónimo<input id="enNick" maxlength="20" required autocomplete="off" placeholder="halcon_7"></label>
             <label>PIN<input id="enPin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required placeholder="4 a 6 números"></label>
             <p id="enErr" class="err full hidden"></p>
             <button class="primary full" type="submit">Entrar →</button>
           </form>
           <form id="formRegistro" class="grid2 hidden" autocomplete="off">
-            <label class="full">Colegio<select id="reColegio" required></select></label>
+            <label class="full">Colegio<input type="hidden" id="reColegio"><div class="combo" data-for="reColegio" data-placeholder="Escribe el nombre de tu colegio…"></div></label>
             <label class="full">Seudónimo (no uses tu nombre real)<input id="reNick" maxlength="20" required placeholder="por ejemplo: halcon_7"></label>
             <label>Grado<select id="reGrado" required>
               <option value="">Elige…</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option>
@@ -242,7 +242,7 @@ else:
       </form>
       <form id="docRegForm" class="hidden" autocomplete="off">
         <p class="muted small">Elige tu colegio y escribe el <b>código del colegio</b> que te entregó el administrador de la plataforma. Así solo los docentes de cada colegio ven los datos de sus estudiantes.</p>
-        <label>Colegio<select id="drColegio" required></select></label>
+        <label>Colegio<input type="hidden" id="drColegio"><div class="combo" data-for="drColegio" data-placeholder="Escribe el nombre del colegio…"></div></label>
         <label>Código del colegio<input id="drCodigo" required maxlength="12" placeholder="CF-XXXXXX" autocomplete="off"></label>
         <label>Nombre completo<input id="drNombre" required maxlength="120" autocomplete="name"></label>
         <label>Usuario<input id="drUser" required maxlength="32" placeholder="ej.: profe.tecnologia" autocomplete="username"></label>
@@ -261,7 +261,7 @@ else:
           <p class="muted small"><span id="pnUser"></span> · Datos con seudónimos, separados por colegio.</p>
         </div>
         <div class="panelbtns">
-          <select id="pnColegioSel" class="hidden" title="Colegio"></select>
+          <input type="hidden" id="pnColegioSel"><div class="combo combo-panel hidden" id="pnColegioBox" data-for="pnColegioSel" data-placeholder="Buscar colegio…"></div>
           <select id="pnFiltro" title="Grado y curso"></select>
           <button class="ghost" id="btnRefresh">↻ Actualizar</button>
           <button class="ghost" id="btnCsv">Exportar CSV</button>
@@ -284,12 +284,14 @@ else:
       <div id="adminBox" class="hidden">
         <div class="card">
           <h3>Colegios</h3>
-          <p class="muted small">Entrega a cada docente el código de su colegio para que se registre. Si un código se filtra, genera uno nuevo: las cuentas ya creadas siguen funcionando.</p>
+          <p class="muted small">Los colegios de Cúcuta ya vienen cargados. Entrega a cada docente el código de su colegio para que se registre. Si un código se filtra, genera uno nuevo: las cuentas ya creadas siguen funcionando. Usa el formulario solo para agregar un colegio que no esté en la lista.</p>
           <form id="colForm" class="inline">
             <input id="colNombre" required maxlength="120" placeholder="Nombre del colegio">
             <input id="colMunicipio" maxlength="80" value="Cúcuta" placeholder="Municipio">
             <button class="primary" type="submit">Crear colegio</button>
           </form>
+          <p id="colSimilar" class="muted small hidden"></p>
+          <input id="colFiltro" class="filtro" placeholder="Buscar en la lista de colegios (nombre o código)…" autocomplete="off">
           <div id="colTable" class="tablewrap"></div>
         </div>
         <div class="card">
@@ -317,6 +319,7 @@ else:
   <script src="js/interpreter.js"></script>
   <script src="js/blocks.js"></script>
   <script src="js/reglas.js"></script>
+  <script src="js/buscador.js"></script>
   <script src="js/game.js"></script>
   <script src="js/tutor.js"></script>
   <script src="js/app.js"></script>

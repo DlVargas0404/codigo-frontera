@@ -14,6 +14,8 @@ CREATE TABLE IF NOT EXISTS colegios (
   creado          TIMESTAMPTZ  NOT NULL DEFAULT now(),
   UNIQUE (nombre, municipio)
 );
+-- 'catalogo' = cargado desde db/colegios_cucuta.json; 'manual' = creado por el administrador
+ALTER TABLE colegios ADD COLUMN IF NOT EXISTS origen VARCHAR(10) NOT NULL DEFAULT 'manual';
 
 -- Docentes y administradores. El administrador no pertenece a un colegio
 -- y puede ver todos; el docente solo ve su colegio.

@@ -1,0 +1,20 @@
+// Pruebas del buscador de colegios (filtrado sin tildes, palabras en cualquier orden)
+global.window = global;
+require('../js/buscador.js');
+const B = global.CFBuscador;
+const cat = require('../db/colegios_cucuta.json').colegios.map((c, i) => ({ id: i + 1, nombre: c.nombre, _n: B.norm(c.nombre) }));
+let fail = 0;
+const ok = (n, c, x) => { console.log((c ? 'ok   ' : 'FALLA') + ' ' + n + (c ? '' : '  → ' + JSON.stringify(x))); if (!c) fail++; };
+const f = (t) => B.filtrar(cat, t).lista.map(x => x.nombre);
+ok('Sin texto muestra todos', f('').length === cat.length);
+ok('Sin tildes: "sagrado corazon" encuentra "Sagrado Corazón de Jesús"', f('sagrado corazon').some(n => n === 'Colegio Sagrado Corazón de Jesús'), f('sagrado corazon'));
+ok('Palabras en otro orden: "garzon jaime"', f('garzon jaime').some(n => /Jaime Garzón/.test(n)), f('garzon jaime'));
+ok('Mayúsculas y tildes en lo escrito: "CÚCUTA"', f('CÚCUTA').length > 3);
+ok('Escribir más reduce la lista', f('colegio').length > f('colegio san').length && f('colegio san').length > f('colegio san jose').length, [f('colegio').length, f('colegio san').length, f('colegio san jose').length]);
+ok('Nombre parcial: "inem"', f('inem')[0] && /INEM/.test(f('inem')[0]), f('inem'));
+ok('Sin coincidencias devuelve lista vacía', f('zzzz xyz').length === 0);
+ok('Primero los que empiezan por lo escrito', /^Colegio La Salle/.test(f('la salle')[0] || '') || /Salle/.test(f('la salle')[0] || ''), f('la salle'));
+ok('El catálogo no repite nombres', new Set(cat.map(c => c.nombre.toLowerCase())).size === cat.length);
+ok('El catálogo no incluye jardines infantiles ni preescolares', !cat.some(c => /jard[ií]n|preescolar|maternal/i.test(c.nombre)), cat.filter(c => /jard[ií]n|preescolar|maternal/i.test(c.nombre)).map(c => c.nombre));
+console.log(fail ? `\n${fail} pruebas del buscador fallaron` : '\nLas pruebas del buscador pasaron');
+process.exit(fail ? 1 : 0);

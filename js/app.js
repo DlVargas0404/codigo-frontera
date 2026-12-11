@@ -139,10 +139,17 @@
   $('navPanel').onclick = () => show('scrPanel');
 
   // ---------------- inicio: entrar, registrarse o practicar ----------------
+  // Buscadores de colegio (se escribe el nombre y la lista se va reduciendo)
+  const BUS = {};
+  document.querySelectorAll('.combo[data-for]:not(.combo-panel)').forEach(c => { BUS[c.dataset.for] = window.CFBuscador.Buscador(c); });
+  CF.buscadores = BUS;
   function llenarColegios() {
-    const ops = '<option value="">Elige tu colegio…</option>' + COLEGIOS.map(c => `<option value="${c.id}">${esc(c.nombre)} · ${esc(c.municipio)}</option>`).join('');
-    ['enColegio', 'reColegio', 'drColegio'].forEach(id => { const v = $(id).value; $(id).innerHTML = ops; if (v) $(id).value = v; });
-    try { const ult = localStorage.getItem('cf_colegio'); if (ult && COLEGIOS.some(c => String(c.id) === ult)) { $('enColegio').value = ult; $('reColegio').value = ult; } } catch (e) { /* nada */ }
+    const items = COLEGIOS.map(c => ({ id: c.id, nombre: c.nombre, detalle: c.municipio && c.municipio !== 'Cúcuta' ? c.municipio : '' }));
+    ['enColegio', 'reColegio', 'drColegio'].forEach(id => BUS[id] && BUS[id].setItems(items));
+    try {
+      const ult = localStorage.getItem('cf_colegio');
+      if (ult && COLEGIOS.some(c => String(c.id) === ult)) { if (!$('enColegio').value) BUS.enColegio.set(ult); if (!$('reColegio').value) BUS.reColegio.set(ult); }
+    } catch (e) { /* nada */ }
     $('sinColegios').classList.toggle('hidden', COLEGIOS.length > 0);
   }
   async function cargarColegios() {
@@ -188,6 +195,7 @@
 
   $('formEntrar').onsubmit = async (ev) => {
     ev.preventDefault(); errEn('enErr', '');
+    if (!$('enColegio').value) return errEn('enErr', 'Escribe el nombre de tu colegio y elígelo de la lista.');
     try {
       PERFIL = await apiCall('/api/estudiantes/login', { body: { colegio_id: Number($('enColegio').value), seudonimo: $('enNick').value.trim(), pin: $('enPin').value } });
       try { localStorage.setItem('cf_colegio', $('enColegio').value); } catch (e) { /* nada */ }
@@ -197,6 +205,7 @@
   };
   $('formRegistro').onsubmit = async (ev) => {
     ev.preventDefault(); errEn('reErr', '');
+    if (!$('reColegio').value) return errEn('reErr', 'Escribe el nombre de tu colegio y elígelo de la lista.');
     if ($('rePin').value !== $('rePin2').value) return errEn('reErr', 'Los dos PIN no coinciden.');
     if (!R.normalizarGrupo($('reGrupo').value)) return errEn('reErr', 'El grupo debe ser un número (01, 02…) o una letra (A, B…).');
     try {

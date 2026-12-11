@@ -55,6 +55,12 @@ async function abrirBD() {
   db = elegirAlmacen();
   await db.init();
   await db.sincronizarRetos(LEVELS);
+  // Catálogo de colegios de Cúcuta (se carga solo la primera vez; CF_SIN_CATALOGO=si lo omite)
+  if (process.env.CF_SIN_CATALOGO !== 'si') {
+    const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'db', 'colegios_cucuta.json'), 'utf8'));
+    const n = await db.sembrarColegios(cat.colegios, cat.municipio, codigoColegio);
+    if (n) console.log(`Catálogo: ${n} colegios de ${cat.municipio} cargados (cada uno con su código docente).`);
+  }
   return db;
 }
 
@@ -345,8 +351,11 @@ async function colegioDelPanel(d, url, b) {
   if (d.rol !== 'admin') return db.colegio(d.colegio_id);
   const pedido = Number((b && b.colegio) || url.searchParams.get('colegio'));
   if (pedido) return db.colegio(pedido);
+  // por defecto, el colegio con más estudiantes (o el primero de la lista)
   const lista = await db.listarColegios();
-  return lista.length ? db.colegio(lista[0].id) : null;
+  if (!lista.length) return null;
+  const mejor = lista.reduce((a, c) => (Number(c.n_estudiantes) + Number(c.n_docentes) > Number(a.n_estudiantes) + Number(a.n_docentes) ? c : a), lista[0]);
+  return db.colegio(mejor.id);
 }
 const docenteVista = (d) => ({ usuario: d.usuario, nombre: d.nombre, rol: d.rol, colegio_id: d.colegio_id });
 
@@ -515,7 +524,7 @@ async function api(req, res, url) {
   if (p === '/api/panel' && m === 'GET') {
     const d = await exigirDocente(req);
     const col = await colegioDelPanel(d, url);
-    const colegios = d.rol === 'admin' ? (await db.listarColegios()).map(c => ({ id: c.id, nombre: c.nombre, municipio: c.municipio })) : null;
+    const colegios = d.rol === 'admin' ? (await db.listarColegios()).map(c => ({ id: c.id, nombre: c.nombre, municipio: c.municipio, n_estudiantes: Number(c.n_estudiantes) })) : null;
     if (!col) return send(res, 200, { docente: docenteVista(d), colegio: null, colegios: colegios || [], grupos: [], estudiantes: [] });
     const f = filtroDe(url);
     const est = await db.estudiantesConProgreso(col.id, f);

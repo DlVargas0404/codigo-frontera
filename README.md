@@ -10,6 +10,7 @@ Proyecto Integrador AR (167410) · Ingeniería de Sistemas · Universidad de Pam
 
 | Componente | Estado |
 |---|---|
+| Catálogo de colegios de Cúcuta con buscador | Hecho |
 | Registro de estudiantes | Hecho |
 | Datos separados por colegio | Hecho |
 | Ruta de retos | Hecho |
@@ -25,6 +26,13 @@ Proyecto Integrador AR (167410) · Ingeniería de Sistemas · Universidad de Pam
 | Niveles 2 a 4 (listas, objetos, recursión, algoritmos) | Pendiente |
 
 Detalle de cada componente:
+
+- **Catálogo de colegios de Cúcuta:** `db/colegios_cucuta.json` trae 456 colegios que se cargan solos la primera vez que arranca el servidor, cada uno con su código docente.
+  - 428 vienen del directorio de establecimientos de la Secretaría de Educación Municipal de Cúcuta. Se dejaron fuera los jardines infantiles y preescolares, porque no tienen grados 6 a 11.
+  - 28 son colegios privados de Cúcuta que no estaban en ese directorio, tomados de los datos oficiales del MEN publicados en miacademia.ai.
+  - Al registrarse, estudiantes y docentes escriben el nombre y la lista se va reduciendo: no importan las tildes, las mayúsculas ni el orden de las palabras.
+  - El administrador puede agregar colegios que falten; el formulario avisa si ya hay uno con nombre parecido.
+  - `CF_SIN_CATALOGO=si` evita cargar el catálogo.
 
 - **Registro de estudiantes:** seudónimo, colegio, grado (6 a 11) y grupo (`6-01`, `6-02`, `6-A`, `6-B`…), con PIN de 4 a 6 números.
 - **Datos separados por colegio:** cada docente ve solo su colegio; el administrador ve todos.
@@ -136,7 +144,8 @@ DATABASE_URL=postgres://... CF_PRUEBA_LIMPIAR_PG=si node tests/test_servidor.js 
 ```
 
 - `test_retos.js` (16 pruebas): solución de referencia de cada reto, tercera pista y mensajes de error en español.
-- `test_servidor.js` (69 pruebas): colegios y códigos, registro de docentes y estudiantes, formato de grados, separación por colegio, desbloqueo de la ruta, verificación en el servidor, cronómetro, puntaje, Top 5, permisos, cookies y archivos protegidos.
+- `test_buscador.js` (10 pruebas): búsqueda sin tildes y en cualquier orden, catálogo sin repetidos ni jardines.
+- `test_servidor.js` (74 pruebas): catálogo de colegios, colegios y códigos, registro de docentes y estudiantes, formato de grados, separación por colegio, desbloqueo de la ruta, verificación en el servidor, cronómetro, puntaje, Top 5, permisos, cookies y archivos protegidos.
 - GitHub Actions (`.github/workflows/pruebas.yml`) ejecuta las pruebas con archivo local y con un PostgreSQL 16 real en cada envío.
 
 ## Estructura
@@ -147,6 +156,7 @@ css/styles.css           estilos
 js/levels.js             banco de retos y pistas
 js/interpreter.js        intérprete de Python seguro con errores en español
 js/blocks.js             editor de bloques y traducción a Python
+js/buscador.js           buscador de colegios (filtra mientras se escribe)
 js/reglas.js             reglas compartidas: desbloqueo de la ruta, puntaje, formato de grados
 js/game.js               dibujo del mapa y animación del dron
 js/tutor.js              diagnóstico de errores y conexión con el tutor de IA
@@ -155,6 +165,7 @@ js/panel.js              panel docente y administración
 server.js                servidor y API REST
 servidor/almacen_pg.js   acceso a PostgreSQL
 servidor/almacen_json.js almacenamiento local en archivo (misma interfaz)
+db/colegios_cucuta.json  catálogo de colegios de Cúcuta
 db/schema.sql            esquema de la base de datos (tablas, índices y vistas)
 docs/GUIA_DESPLIEGUE.md  paso a paso del despliegue gratuito
 render.yaml              despliegue en Render (Blueprint)
@@ -166,7 +177,7 @@ crear_docente.bat        crea la cuenta de administrador en Windows
 ## Modelo de datos (PostgreSQL)
 
 ```
-colegios (id, nombre, municipio, codigo_docente)
+colegios (id, nombre, municipio, codigo_docente, origen: catalogo | manual)
    ├── docentes (id, usuario, nombre, rol, colegio_id → colegios, clave_sal, clave_hash)
    └── estudiantes (id, colegio_id → colegios, seudonimo, grado 6–11, grupo, banda_edad, ruta, pin_hash)
            └── progreso (estudiante_id → estudiantes, reto_id → retos, intentos, pistas, tiempo_seg,

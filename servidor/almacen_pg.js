@@ -57,6 +57,17 @@ function crear(url) {
       }
     },
 
+    // Carga el catálogo de colegios una sola vez (si se borra uno, no vuelve a aparecer)
+    async sembrarColegios(lista, municipio, generarCodigo) {
+      const ya = (await one("SELECT COUNT(*) AS n FROM colegios WHERE origen = 'catalogo'")).n;
+      if (ya > 0) return 0;
+      const nombres = lista.map(c => c.nombre), codigos = lista.map(() => generarCodigo());
+      const r = await q(`INSERT INTO colegios (nombre, municipio, codigo_docente, origen)
+                         SELECT n, $3, c, 'catalogo' FROM unnest($1::text[], $2::text[]) AS t(n, c)
+                         ON CONFLICT DO NOTHING`, [nombres, codigos, municipio]);
+      return r.rowCount;
+    },
+
     // ---------- colegios ----------
     listarColegios: () => all(`SELECT c.*, (SELECT COUNT(*) FROM estudiantes e WHERE e.colegio_id = c.id AND NOT e.simulado) AS n_estudiantes,
                                       (SELECT COUNT(*) FROM docentes d WHERE d.colegio_id = c.id) AS n_docentes

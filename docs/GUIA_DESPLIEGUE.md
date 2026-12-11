@@ -156,15 +156,15 @@ Arriba aparece la dirección pública, por ejemplo `https://codigo-frontera.onre
 3. Para crear el primer colegio como administrador:
    1. Entra a **Panel docente**.
    2. Inicia sesión con el usuario `admin` y tu contraseña.
-   3. Baja a **Colegios**, escribe el nombre del colegio y haz clic en **Crear colegio**.
-   4. Aparece el **código docente** del colegio (por ejemplo `CF-7K3P9Q`). Entrégaselo solo a los docentes de ese colegio.
+   3. Baja a **Colegios**. Los 456 colegios de Cúcuta ya están cargados: escribe parte del nombre en el buscador de la lista para encontrar el tuyo.
+   4. Copia su **código docente** (por ejemplo `CF-7K3P9Q`) y entrégaselo solo a los docentes de ese colegio. Si un colegio no aparece, créalo con el formulario de arriba.
 4. Para registrar a un docente, en otra ventana o en modo incógnito:
    1. Entra a **Panel docente → Registrarme como docente**.
-   2. Elige el colegio, escribe el código, su nombre, un usuario y una contraseña.
+   2. Escribe parte del nombre del colegio, elígelo de la lista y escribe el código, su nombre, un usuario y una contraseña.
    3. El docente solo verá los estudiantes de su colegio.
 5. Para registrar a un estudiante:
    1. En el inicio, elige **Soy nuevo**.
-   2. Llena colegio, seudónimo, grado (6 a 11), grupo (`01`, `02`, `A`, `B`…), edad y PIN.
+   2. Escribe parte del nombre del colegio y elígelo de la lista. Luego llena seudónimo, grado (6 a 11), grupo (`01`, `02`, `A`, `B`…), edad y PIN.
    3. Responde la prueba de ubicación. Aparece la ruta con los retos bloqueados.
 6. Para la demostración, en el panel docente haz clic en **Agregar estudiantes simulados**. El panel y la clasificación se llenan con 12 estudiantes de ejemplo. Al terminar, haz clic en **Quitar estudiantes simulados**.
 

@@ -1,0 +1,1830 @@
+{
+ "descripcion": "Colegios de San José de Cúcuta para el registro. Fuente principal: directorio de establecimientos de la Secretaría de Educación Municipal de Cúcuta (PDF entregado por el autor); se excluyeron jardines infantiles y preescolares porque no tienen grados 6 a 11. Complemento: colegios privados de Cúcuta con datos oficiales del MEN publicados en miacademia.ai (consultado en diciembre de 2026).",
+ "municipio": "Cúcuta",
+ "colegios": [
+  {
+   "nombre": "Instituto Técnico Nacional de Comercio",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana 28 de Febrero N.º 20",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Jaime Garzón",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Básico Guaimaral N.º 25",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Santa Isabel de Hungría N.º 17",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Instituto Nacional de Enseñanza Media Diversificada INEM José Eusebio Caro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Normal Superior María Auxiliadora",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Mercedes Ábrego",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana de Niñas N.º 24",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela San Vicente de Paúl",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "N.º 2 Reyes Mantilla",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Cumbres del Norte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo 18 de Mayo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Nacional de Comercio-República de Venezuela Sede B",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Mercedes Ábrego",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela de Niñas N.º 13 Nuestra Señora de Lourdes",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Club de Leones",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Pablo VI N.º 43",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "N.º 3 Los Alpes",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Teodoro Gutiérrez Calderón",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Comuneros N.º 33",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana N.º 30 Antonio María Claret",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede San Mateo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede María Goretti",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Municipal de Bachillerato",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Sagrado Corazón de Jesús",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Industrial Salesiano",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Antonio Nariño",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Simón Bolívar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Francisco José de Caldas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Espíritu Santo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela José Eusebio Caro N.6",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Básico Pedro Fortoul",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Julio Pérez Ferrero Sede San Miguel",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Gonzalo Rivera Laguado",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Cundinamarca N.º 22",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Nuestra Señora de las Angustias",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Atanasio Girardot N.º 28",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana José Celestino Mutis N.º 31",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Básico Atanasio Girardot",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela La Cabrera",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nuestra Señora de Belén N.º 23 Varones",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Antonia Santos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Docente N.º 4 Sagrado Corazón",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Cristo Rey",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Perpetuo Socorro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Francisco de Paula Andrade",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Julio Pérez Ferrero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "San Juan Bosco #15",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela José Eusebio Caro N.º 23",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nuestra Señora del Rosario N.27",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nuestra Señora de Belén N.º 21",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Alianza para el Progreso",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Guaimaral",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana de Niñas N.º 19",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Monseñor Luis Pérez Hernández",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Kennedy N.º 47",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela San Pablo N.º 19",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Mariano Ospina Rodríguez Sede Principal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Marco Fidel Suárez",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Tercer Milenio",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Integ Juan Atalaya",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Integrado Cúcuta 75 N.º 52",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Claretiano de Cúcuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Oriental N.º 26",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo Patria",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Integrada Panamericana N.º 53",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Carlos Ramírez París Paz y Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede a Colegio Claudia María Prada Ayala",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Hermógenes Maza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio San José de Cúcuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Alejandro Gutiérrez Calderón",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Carlos Pérez Escalante",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Integrada N.º 56 Teresa Guasch",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Integrada N.º 62 Doña Nidia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Club de Leones Valle Esther",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Juan Pablo I",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela San Juan Bosco N.º 73",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Guillermo León Valencia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rafael Pombo N.º 74",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede San Martín",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Marco a García Carrillo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Integrada N.º 77 Gabriela Mistral",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Juana Rangel de Cuéllar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Educativo San Pedro Claver",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Docente Nuestra Señora de Chiquinquirá",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Educativo Colegio Pablo Correa León",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Educativo Cristo Obrero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Escuela Cerro Norte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana N.º 78 Carlos Ramírez París",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Buenos Aires",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana El Rosal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Gabriel García Márquez",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Gremios Unidos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Don Bosco N.º 88",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Santa Ana N.º 1",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede C Escuela San Vicente de Paúl",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Educativo Colegio Santísima Trinidad",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela La Gruta N.º 6",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "María Auxiliadora",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Presbítero Daniel Jordán",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Nuestra Señora de Belén",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Luis Carlos Galán Sarmiento",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Miguel Müller",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Andres Bello",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Seminario Menor de San José",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Nuestra Señora de Monguí",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Concejo de Cúcuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Técnico Rafael Uribe Uribe",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Principal Santo Ángel",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "José Prudencio Padilla",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Doc Municipal San José Obrero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Virgilio Barco",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rudesindo Soto N.º 49",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Integrado Simón Bolívar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Pablo Neruda",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Básico Hombres Nuevos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana La Primavera María Auxiliadora",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Luis Carlos Galán Sarmiento",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Manuel Fernández de Novoa",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Laura Vicuña",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Camilo Daza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rafael García Herreros",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "José Aquilino Durán",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Padre Rafael García Herreros",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Toledo Plata",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Santos Apostoles",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Educativo Colegio Eusturgio Colmenares Baptista",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Colegio Hermano Rodulfo Eloy",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Padre Manuel Briceño Jáuregui Fe y Alegría",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Integrado El Paraíso",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Urbana Ancízar Ocampo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "María Ofelia Villamizar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Municipal Aeropuerto",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Municipal Jesús Obrero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Hombres y Mujeres de Pensamiento Nuevo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Juan Pablo II",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Hernando Acevedo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Docente Alma Luz Vega Rangel",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Domingo Savio Dos Mil",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "José Bartolomé Celis",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Nuevo Milenio",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Misael Pastrana Borrero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Central Colegio San Bartolomé",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa CASD María Concepción Loperena",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio de Educación Formal de Adultos Académico Cervantes COACER",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Tres Nuevo Horizonte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Corporación Social y Educativa Formadores Siglo XXI",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio San José",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Normal Sup María Auxiliadora",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Vigilancia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede El Escobal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Integrado Boconó #2",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Escuela Rural Palmarito",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Los Cámbulos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural El Suspiro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo El Veinticinco",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Esperanza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Punta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural Integrada de Agua Clara",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Alto Viento",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Banco de Arena",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo El Arrayán",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Centro Educativo Carmen de Tonchalá",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela El Cerrito",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo El Descanso",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva El Limoncito",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural El Pórtico",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede La Arenosa",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La China",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural Buena Esperanza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Jarra",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Javilla",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Puerto Nuevo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva Londres",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Tigra",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural Los Reyes",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Patillales",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural Integrada San Faustino",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural San Pedro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Las Vacas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Tío José",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Rosa Blanca",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Los Negros",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Colegio Camilo Torres",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Puerto Villamizar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa El Rodeo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Agualasal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Instituto Técnico Jorge Gaitán Durán",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Campo Alegre",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Bajo Guaramito",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva La Susanita",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Cartagena",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Gran Colombia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Hortensia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva El Plomo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo San Joaquín",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Puerto León",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural La Floresta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva San Gerardo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Paz",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Nuevo Porvenir",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo San Agustín de los Pozos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Cerro Tasajero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Minuto de Dios",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Gilma Casado de Vila",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo El Amparo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Monte Verde",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio San José de la Vega",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Fray Manuel Álvarez",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Integrado Boconó",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Aceituna",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Bellavista",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva Frontera",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Jaime Pardo Leal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Sabana",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo La Fundera",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Rural Los Peracos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Berlín",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Rafael García Herreros",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Fundación",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Cinco de Mayo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Miraflores",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva Brisas del Oriente",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela Nueva Campo Hermoso",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Básico Jaime Cárdenas Moncada",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Nuestra Señora de Fátima",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Agua Blanca",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Ricaurte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Sede Cuatro Simón Bolívar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Los Arcángeles del Conocimiento",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Virgen del Valle",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Cooperativo Nariño Precursor",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Calasanz",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Cardenal Sancha",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio El Carmen Teresiano",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio de la Presentación Santa Teresa",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Juventudes Unidas LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio La Salle",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto San Martín de Porres",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Santo Ángel de la Guarda",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Sagrados Corazones",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio San Tarsicio",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Salesiano San Juan Bosco",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo Nuestra Señora de Fátima",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Gimnasio Domingo Savio",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Seminario Menor Diocesano San José de Cúcuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Integrado Juan XXIII",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo Pablo VI",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio San Antonio de Padua",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Corporación Educativa María Goretti CORPOMAGO",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Cooperativo San José de Peralta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Adventista de Cúcuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Padre Luis Variara",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Santa María Mazzarello",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Santa Teresita de Lisieux",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Academia Técnica Comercial de los Andes ACOANDES E.u.",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Grancolombiano",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio María Reina",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Madre Carmen",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo Antonio Nariño",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio San Pedro Claver-atalaya",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Tomasino del Norte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Universitario San Carlos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Niña María",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Andino Bilingüe School",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Santa Teresita La Libertad",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Primero de Mayo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Roosevelt S.A.S.",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Clásico Ciudad de Cúcuta LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Gabriel García Márquez",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Santa Cecilia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo Infantil Los Ángeles",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Integrado Eduardo Cote Lamus",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Mi Senderito",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pedagógico Niza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Albert Einstein",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo María Auxilio de los Cristianos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Los Próceres",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Gimnasio Paraíso Antares",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Básico Omaira Sánchez",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Nuestra Señora de Fátima",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio El Principito",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Santa Paulina",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Técnico Innovación Estudiantil",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Ebenezer",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pocholín",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Carmelitano del Oriente y Pre-escolar Nayiba LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo del Caribe",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Mixto Los Libertadores",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Nueva Juventud",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Cooperativo Canapronort",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Nuestra Señora del Milagro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Pedagógico San Martín",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Rafael Núñez Paz y Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Integrado Lucecitas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio San José",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Infantil Mis Primeros Amigos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Nueva Esperanza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Escuela La Divina Pastora",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Mi Lindo Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pedagógico María de los Ángeles",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Espíritu Santo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto María Teresa Forero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Santo Ángel La Libertad",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Felipe de Armas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Principe de Paz",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Renovación Juvenil Sedop",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Nuestra Señora del Pilar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Pedagógico Ventanitas del Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pedagógico Carlos Ramírez París",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Infantil La Puerta del Saber",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Bolivariano",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Corporación Colegio Bolivariano del Norte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Pedagógico de los Andes",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Franciscano",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Bilingüe Londres",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Jorge Isaacs",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Infantil Caritas Felices",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Integrado Los Cariñositos Infantiles",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Gimnasio El Bosque",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Pedagógico Infantil Fiestecitas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Infantil Arco Iris del Saber",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio La Pequeña Facultad",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Nueva Granada",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Integrado Nueva Colombia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo María Inmaculada Concepción",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Gimnasio Moderno del Norte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Genios del Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Corporación Colegio Trigal del Norte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pedagógico Santander",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Militar Matamoros",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio República de Colombia Siglo XXI",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio León de Greiff",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio José Antonio Rubio",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Básico Nuevo Horizonte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Militar General Francisco de Paula Santande",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Nuevo Amanecer",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio La Esperanza del Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Liceo Infantil Bilingüe Alegría de Aprender",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Panamericano Siglo XXI",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pedagógico Libertadores de Ideas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Cristiano Amigos de Jesucristo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Integral",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Jugando y Creando",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Psicopedagógico Senderos del Arte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio El Nogal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio La Estrella de David",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Fray Bartolomé de las Casas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Los Pequeños Artistas",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Estudiantil Regional Inter",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Hispanoamericano",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Corporación Colegio República del Niño",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pedagógico San José de Torcoroma",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro de Educación Infantil y Estimulación Temprana Cometas y Garabatos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto de Formación Técnico Sistematizado INTESIS LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Hombres del Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Pedagógico Semillas del Saber",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico de Sistemas e Investigación",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa para el Desarrollo Estudiantil y Profesional INDEP",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Colombo Británico",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Marco Fidel Suárez",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Urbano Jesús Obrero",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio María Montessori",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto La Esperanza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Grandes Pensadores",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Formal de Adultos San Francisco de Sales",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Santa María Siglo XXI",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Pedagógico Ofelia Villamizar",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Pedagógico Colombia",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Bolivariano ESDISEÑOS",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto de Educación Formal de Adultos Proyección Siglo XXI",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto de Educación Formal de Adultos Santiago Alberione",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio de Educación Formal por Ciclos San Mateo Cúcuta LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Presencial Estudiantil CENPES",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Brisas del Norte",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Corporación Pedagógico del Norte CORPNORT",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Fundación Líderes del Nuevo Milenio",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Hogar de Nazareth",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Pedagógico Nuevo Montessori",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Triunfadores del Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Nocturno de Educación Formal de Adultos Teresa Guasch",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Nocturno Juventud Unida",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Windsor",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Risas y Sueños",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Ased",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Gimnasio Educativo Mayor de Cúcuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Bicentenario",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Mi Primera Facultad",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Atlantis System",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Protelco LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Pedagógico Terapéutico Arcángel Rafael",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Pedagógico Francisco Prato",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Líderes Lectores",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Paraíso del Saber - Sede Principal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución El Principio de Una Esperanza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Monseñor Jaime Prieto Amaya",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Minuto de Dios - Policarpa Salavarrieta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa. para Jóvenes y Adultos Sin Fronteras - Sede Principal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Patria Unida",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Reino Unido",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Educativo de Adultos IMTEL LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Líderes del Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Educativo Francisco de Paula Santander",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Mi Mundo de Caramelo",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Daniel",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Metropolitana de San José",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativoalegre Mundo Mágico",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo General Santander CEGESAN de Educación",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Francelena Nava Correa",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Nisi",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Kairos",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Corazón Inmaculado de María de Educación",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Facultad de Sabiduría",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Edunorte Cúcuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Corporación de Profesionales para el Desarrol",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Semionovich Vigotsky",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Mi Principito",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Técnico Padre Eladio Agudelo Paz y Futuro",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Capacitar LTDA",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto de Educación de Adultos Comfaoriente",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Eagle Hill School",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Técnico Buena Esperanza",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Colegio Minuto de Dios",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Asociación Misionera Católica Ana Francisca AMCAF",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Instituto Pedagógico Ocupacional - Sede Principal",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Fundación para la Actualización de la Educación Face-cucuta",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Centro Educativo Gimnasio Americano Juega Rie y Aprende",
+   "fuente": "SEM Cúcuta"
+  },
+  {
+   "nombre": "Institución Educativa Britannia School S.A.S.",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Corporación El Monte del Horeb - CORPOHOREB",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Colegio Psicopedagógico Gardner",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Institución Educativa de Adultos Amalthea",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Instituto Técnico de Sistema e Investigación ITSI",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Institución Humanística INDEP",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Instituto Fraternidad de la Sagrada Familia",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Gimnasio Americano Los Samanes",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Castillo de Ilusiones",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Estudiantil Ocupacional",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Colegio Central Santander",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Cerebros Activos - Active Brain",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Comfanorte",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Creando Futuro",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Creciendo y Liderando",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Institución de Servicios Educativos Camacho Ochoa Ised.co S.A.S",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Instituto de Desarrollo Empresarial del Norte de Santander -IDENS",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Instituto de Educación para Jóvenes y Adultos Jon Kabat Zinn",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Instituto Educativo para Jóvenes Emprendedores",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Instituto Progresar INPRO",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Manitas Mágicas",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Gimnasio Pedagógico Ovide Decroly",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Pensadores Creativos S.A.S",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Pequeños Científicos",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Pequeños Gigantes",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo San Miguel Arcángel La Libertad",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Teaching For Kids",
+   "fuente": "MEN (miacademia.ai)"
+  },
+  {
+   "nombre": "Centro Educativo Semillitas del Futuro",
+   "fuente": "MEN (miacademia.ai)"
+  }
+ ]
+}

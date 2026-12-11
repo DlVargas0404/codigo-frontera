@@ -6,7 +6,7 @@
   "private": true,
   "scripts": {
     "start": "node server.js",
-    "test": "node tests/test_retos.js && node tests/test_servidor.js",
+    "test": "node tests/test_retos.js && node tests/test_buscador.js && node tests/test_servidor.js",
     "crear-colegio": "node server.js crear-colegio",
     "crear-docente": "node server.js crear-docente"
   },

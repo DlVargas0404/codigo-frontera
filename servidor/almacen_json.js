@@ -39,6 +39,20 @@ function crear(dir) {
     async cerrar() {},
     async sincronizarRetos(levels) { D.retos = levels.map((l, i) => ({ id: l.id, orden: i + 1, nivel: l.nivel, titulo: l.titulo, concepto: l.concepto, modo: l.modo })); guardar(); },
 
+    async sembrarColegios(lista, municipio, generarCodigo) {
+      if (D.colegios.some(c => c.origen === 'catalogo')) return 0;
+      const existe = new Set(D.colegios.map(c => (c.nombre + '|' + c.municipio).toLowerCase()));
+      const usados = new Set(D.colegios.map(c => c.codigo_docente));
+      let n = 0;
+      lista.forEach(x => {
+        if (existe.has((x.nombre + '|' + municipio).toLowerCase())) return;
+        let cod; do { cod = generarCodigo(); } while (usados.has(cod));
+        usados.add(cod);
+        D.colegios.push({ id: ++D.seq.colegios, nombre: x.nombre, municipio, codigo_docente: cod, origen: 'catalogo', creado: ahora() }); n++;
+      });
+      guardar(); return n;
+    },
+
     // ---------- colegios ----------
     async listarColegios() {
       return D.colegios.map(c => Object.assign(copia(c), {
@@ -50,7 +64,7 @@ function crear(dir) {
     async colegioPorCodigo(codigo) { return copia(D.colegios.find(c => c.codigo_docente === String(codigo || '').toUpperCase())); },
     async crearColegio(nombre, municipio, codigo) {
       if (D.colegios.some(c => c.nombre.toLowerCase() === nombre.toLowerCase() && c.municipio.toLowerCase() === municipio.toLowerCase())) throw Object.assign(new Error('Ya existe un colegio con ese nombre en ese municipio.'), { usuario: true });
-      const c = { id: ++D.seq.colegios, nombre, municipio, codigo_docente: codigo, creado: ahora() };
+      const c = { id: ++D.seq.colegios, nombre, municipio, codigo_docente: codigo, origen: 'manual', creado: ahora() };
       D.colegios.push(c); guardar(); return copia(c);
     },
     async cambiarCodigo(id, codigo) { const c = D.colegios.find(x => x.id === id); if (c) { c.codigo_docente = codigo; guardar(); } return copia(c); },

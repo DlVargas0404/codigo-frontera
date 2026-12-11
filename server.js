@@ -736,7 +736,19 @@ function serveStatic(req, res, url) {
 // Administración → Docentes → Contraseña.
 const ADMIN_INICIAL = { usuario: 'admin', nombre: 'Danny Lizka Vargas Rico', sal: '7aca50eeaca3dddc1fcbf7ac8dfdfe51',
   hash: 'fb11f5f064b796ef19dd416c5e7e817a787337819de131b59ffed64d28e4722ccf785f557ef9b62f032d67fa9771cb75c49d2c585d78d88ab1da7e2255cbde47' };
+// Deja la cuenta «admin» con la contraseña inicial (la crea si no existe). Se usa con
+// CF_RESTABLECER_ADMIN=si en Render o con  node server.js restablecer-admin  en el computador.
+async function restablecerAdmin() {
+  const d = await db.docente(ADMIN_INICIAL.usuario);
+  if (!d) await db.crearDocente({ usuario: ADMIN_INICIAL.usuario, nombre: ADMIN_INICIAL.nombre, rol: 'admin', colegio_id: null, clave_sal: ADMIN_INICIAL.sal, clave_hash: ADMIN_INICIAL.hash });
+  else {
+    if (d.rol !== 'admin') throw new Error('Existe una cuenta «admin» que no es de administrador; elimínala primero.');
+    await db.actualizarDocente(d.id, { clave_sal: ADMIN_INICIAL.sal, clave_hash: ADMIN_INICIAL.hash });
+  }
+  console.log('Cuenta «admin» restablecida con la contraseña inicial.');
+}
 async function bootstrapFromEnv() {
+  if (process.env.CF_RESTABLECER_ADMIN === 'si') { try { await restablecerAdmin(); } catch (e) { console.error(e.message); } }
   const u = process.env.CF_ADMIN_USUARIO, c = process.env.CF_ADMIN_CLAVE;
   if (!u || !c) {
     if (process.env.CF_SIN_ADMIN_INICIAL === 'si') return;
@@ -794,7 +806,7 @@ function askHidden(q) {
 
 async function main() {
   const [cmd, a1, a2, a3, a4] = process.argv.slice(2);
-  const cli = ['crear-colegio', 'listar-colegios', 'crear-docente', 'listar-docentes', 'eliminar-docente'];
+  const cli = ['crear-colegio', 'listar-colegios', 'crear-docente', 'listar-docentes', 'eliminar-docente', 'restablecer-admin'];
   if (cli.includes(cmd)) {
     try {
       await abrirBD();
@@ -821,6 +833,8 @@ async function main() {
         const l = await db.listarDocentes();
         if (!l.length) console.log('No hay cuentas.');
         l.forEach(d => console.log(`${d.usuario}\t${d.rol}\t${d.nombre}\t${d.colegio || '(todos los colegios)'}`));
+      } else if (cmd === 'restablecer-admin') {
+        await restablecerAdmin();
       } else if (cmd === 'eliminar-docente') {
         await db.eliminarDocente(a1); console.log(`Cuenta «${a1}» eliminada.`);
       }

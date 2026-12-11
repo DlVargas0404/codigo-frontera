@@ -96,6 +96,7 @@ El servidor crea las tablas solo al arrancar. También se pueden crear a mano co
 | `CF_ADMIN_USUARIO`, `CF_ADMIN_CLAVE`, `CF_ADMIN_NOMBRE` | Opcionales: crean otra cuenta de administrador al arrancar. Si no se definen y no existe ningún administrador, se crea la cuenta inicial `admin` (en el código solo está el hash de su contraseña) |
 | `ANTHROPIC_API_KEY`, `CF_MODELO` | Opcionales: tutor de IA en modo conversación |
 | `CF_CODIGO_DOCENTE` | Código que se pide para registrarse como docente (por defecto `Codigo_Frontera26`) |
+| `CF_RESTABLECER_ADMIN` | Con el valor `si`, al arrancar deja la cuenta `admin` con la contraseña inicial. Quítala después |
 | `PORT` | Puerto (por defecto 8080) |
 
 `.env.ejemplo` tiene una plantilla.
@@ -109,6 +110,7 @@ node server.js crear-docente admin "Nombre" admin               # administrador
 node server.js crear-docente profe.tec "Nombre" docente 1       # docente del colegio con id 1
 node server.js listar-docentes
 node server.js eliminar-docente profe.tec
+node server.js restablecer-admin                               # deja «admin» con la contraseña inicial (o restablecer_admin.bat)
 npm test                                                        # pruebas automáticas
 ```
 

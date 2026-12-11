@@ -202,7 +202,7 @@ Cada vez que subas cambios a la rama `main` de GitHub, Render vuelve a desplegar
 | Render: `Could not read package.json` o `Cannot find module` | Los archivos están dentro de una subcarpeta en GitHub | Repite el Paso 1 subiendo el **contenido** de la carpeta |
 | Logs: `No se pudo abrir la base de datos` o `password authentication failed` | `DATABASE_URL` mal copiada | Vuelve a copiarla desde Neon → Connect. En Render: Environment → editar → **Save, rebuild and deploy** |
 | Logs: `getaddrinfo ENOTFOUND` | Falta un pedazo de la cadena de conexión | Cópiala completa, desde `postgresql://` hasta el final |
-| El admin no puede entrar | Ya existía una cuenta «admin» con otra contraseña (por ejemplo, de un despliegue anterior) | En Neon → **SQL Editor** ejecuta `DELETE FROM docentes WHERE usuario = 'admin';` y en Render haz **Manual Deploy → Restart service**: la cuenta inicial se crea de nuevo |
+| El admin no puede entrar | Ya existía una cuenta «admin» con otra contraseña (de un despliegue anterior o de `iniciar.bat`) | En Render → **Environment** agrega `CF_RESTABLECER_ADMIN` con valor `si` y guarda (**Save, rebuild and deploy**). Cuando funcione, borra esa variable. En el computador: doble clic en `restablecer_admin.bat` |
 | La página carga muy lento | El servicio estaba dormido | Espera un minuto; es normal en el plan gratuito |
 | El panel dice «El panel no está disponible en esta publicación» | Abriste la copia de GitHub Pages | Usa la dirección `.onrender.com` |
 | Un estudiante olvidó su PIN | — | Panel docente → botón **PIN** en su fila |

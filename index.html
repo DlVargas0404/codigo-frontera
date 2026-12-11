@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Código Frontera · aprende a programar en Cúcuta</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand" id="goHome" title="Inicio">
+      <span class="logo">&lt;/&gt;</span>
+      <span><b>Código Frontera</b><small id="verLabel">v1.0</small></span>
+    </div>
+    <nav>
+      <span id="who" class="who"></span>
+      <button class="ghost" id="navMap">Ruta</button>
+      <button class="ghost" id="navRank">Clasificación</button>
+      <button class="ghost" id="navPanel">Panel docente</button>
+    </nav>
+  </header>
+
+  <!-- INICIO -->
+  <section id="scrHome" class="screen">
+    <div class="hero">
+      <div class="hero-text">
+        <p class="kicker">Cúcuta · después del apagón</p>
+        <h1>Los sistemas de la ciudad se apagaron.<br>Tú los vuelves a programar.</h1>
+        <p class="lead">Guía drones por el Malecón, el Puente y la Avenida Libertadores. Empiezas con bloques o con código, según lo que ya sabes, y avanzas reto por reto. Entre más rápido lo resuelvas, más puntos ganas.</p>
+
+        <!-- Sesión activa -->
+        <div id="homeSesion" class="card start-card hidden">
+          <p class="kicker">Sesión iniciada</p>
+          <h3 id="hsNombre"></h3>
+          <p id="hsDetalle" class="muted small"></p>
+          <div class="row">
+            <button class="primary" id="hsContinuar">Continuar mi ruta →</button>
+            <button class="ghost" id="hsSalir">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <!-- Estudiante con servidor: entrar o registrarse -->
+        <div id="homeAcceso" class="card start-card hidden">
+          <div class="tabs" role="tablist">
+            <button class="tab on" id="tabEntrar" type="button">Ya tengo cuenta</button>
+            <button class="tab" id="tabRegistro" type="button">Soy nuevo</button>
+          </div>
+          <form id="formEntrar" class="grid2" autocomplete="off">
+            <label class="full">Colegio<select id="enColegio" required></select></label>
+            <label>Seudónimo<input id="enNick" maxlength="20" required autocomplete="off" placeholder="halcon_7"></label>
+            <label>PIN<input id="enPin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required placeholder="4 a 6 números"></label>
+            <p id="enErr" class="err full hidden"></p>
+            <button class="primary full" type="submit">Entrar →</button>
+          </form>
+          <form id="formRegistro" class="grid2 hidden" autocomplete="off">
+            <label class="full">Colegio<select id="reColegio" required></select></label>
+            <label class="full">Seudónimo (no uses tu nombre real)<input id="reNick" maxlength="20" required placeholder="por ejemplo: halcon_7"></label>
+            <label>Grado<select id="reGrado" required>
+              <option value="">Elige…</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option>
+            </select></label>
+            <label>Grupo<input id="reGrupo" maxlength="2" required placeholder="01, 02, A, B…"></label>
+            <p class="muted small full" id="reGradoPrev">Tu curso se verá así: <b>—</b></p>
+            <label class="full">Edad
+              <select id="reEdad"><option value="menor">Menos de 13 años</option><option value="mayor" selected>13 años o más</option></select>
+            </label>
+            <label>PIN (4 a 6 números)<input id="rePin" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required></label>
+            <label>Repite el PIN<input id="rePin2" type="password" inputmode="numeric" pattern="\d{4,6}" maxlength="6" required></label>
+            <p class="muted small full">Guarda tu seudónimo y tu PIN: los necesitas para entrar desde otro computador. Si olvidas el PIN, tu docente puede cambiarlo.</p>
+            <p id="reErr" class="err full hidden"></p>
+            <button class="primary full" type="submit">Crear mi cuenta y hacer la prueba de ubicación →</button>
+          </form>
+          <p id="sinColegios" class="muted small hidden">Todavía no hay colegios registrados. El administrador debe crearlos desde el panel docente.</p>
+        </div>
+
+        <!-- Sin servidor: modo práctica -->
+        <form id="homePractica" class="card start-card grid2 hidden">
+          <p class="kicker full">Modo práctica · sin servidor</p>
+          <p class="muted small full">Así puedes jugar todos los retos, pero el avance se guarda solo en este navegador. La clasificación, el registro por colegio y el panel docente necesitan el servidor.</p>
+          <label>Seudónimo<input id="prNick" maxlength="20" required placeholder="halcon_7" autocomplete="off"></label>
+          <label>Edad<select id="prEdad"><option value="menor">Menos de 13 años</option><option value="mayor" selected>13 años o más</option></select></label>
+          <button class="primary full" type="submit">Empezar →</button>
+        </form>
+      </div>
+      <canvas id="heroCanvas" aria-hidden="true"></canvas>
+    </div>
+  </section>
+
+  <!-- UBICACIÓN -->
+  <section id="scrPlace" class="screen hidden">
+    <div class="narrow card">
+      <p class="kicker">Prueba de ubicación · 3 preguntas</p>
+      <h2>Para saber por dónde empiezas</h2>
+      <p class="muted">No es un examen. Si no sabes una respuesta, elige «No sé». Solo se responde una vez.</p>
+      <form id="placeForm">
+        <fieldset>
+          <legend>1. ¿Has programado antes?</legend>
+          <label><input type="radio" name="q1" value="0" required> Nunca</label>
+          <label><input type="radio" name="q1" value="0"> Un poco, con bloques (Scratch u otro)</label>
+          <label><input type="radio" name="q1" value="1"> Sí, escribiendo código</label>
+        </fieldset>
+        <fieldset>
+          <legend>2. ¿Cuántas veces se imprime «hola»?</legend>
+          <pre>for i in range(3):
+    print("hola")</pre>
+          <label><input type="radio" name="q2" value="0" required> 1</label>
+          <label><input type="radio" name="q2" value="1"> 3</label>
+          <label><input type="radio" name="q2" value="0"> 4</label>
+          <label><input type="radio" name="q2" value="0"> No sé</label>
+        </fieldset>
+        <fieldset>
+          <legend>3. ¿Qué se imprime?</legend>
+          <pre>x = 5
+if x &gt; 3:
+    print("A")
+else:
+    print("B")</pre>
+          <label><input type="radio" name="q3" value="1" required> A</label>
+          <label><input type="radio" name="q3" value="0"> B</label>
+          <label><input type="radio" name="q3" value="0"> A y B</label>
+          <label><input type="radio" name="q3" value="0"> No sé</label>
+        </fieldset>
+        <button class="primary" type="submit">Ver mi ruta →</button>
+      </form>
+      <div id="placeResult" class="hidden"></div>
+    </div>
+  </section>
+
+  <!-- RUTA DE RETOS -->
+  <section id="scrMap" class="screen hidden">
+    <div class="maphead">
+      <div>
+        <p class="kicker" id="routeLabel"></p>
+        <h2>Tu ruta de retos</h2>
+        <p class="muted small">Cada reto se abre cuando superas el anterior. El cronómetro corre solo mientras tienes el reto abierto.</p>
+      </div>
+      <div class="routestats" id="routeStats"></div>
+    </div>
+    <div class="routewrap"><svg id="routeSvg" aria-hidden="true"></svg><div id="route"></div></div>
+  </section>
+
+  <!-- RETO -->
+  <section id="scrPlay" class="screen hidden">
+    <div class="play">
+      <div class="col-left">
+        <div class="card mission">
+          <div class="missionhead">
+            <div>
+              <p class="kicker" id="lvMeta"></p>
+              <h2 id="lvTitle"></h2>
+            </div>
+            <div class="timer" id="timer" title="El puntaje baja 2 puntos por segundo (mínimo 100). Cada estrella extra suma 50.">
+              <span class="t-clock" id="tClock">00:00</span>
+              <span class="t-score"><b id="tScore">1000</b> pts posibles</span>
+            </div>
+          </div>
+          <p id="lvStory" class="muted"></p>
+          <p id="lvGoal" class="goal"></p>
+          <ul class="stars" id="lvStars"></ul>
+        </div>
+        <div class="card stage">
+          <div class="maptabs" id="mapTabs"></div>
+          <div class="canvaswrap"><canvas id="cv"></canvas></div>
+          <div class="runbar">
+            <button class="primary" id="btnRun">▶ Ejecutar</button>
+            <button class="ghost" id="btnReset">↺ Reiniciar</button>
+            <button class="ghost" id="btnBack">← Volver a la ruta</button>
+            <label class="speed">Velocidad <input type="range" id="speed" min="80" max="600" value="320" step="20"></label>
+          </div>
+          <div id="console" class="console hidden"></div>
+        </div>
+      </div>
+      <div class="col-right">
+        <div class="card editor">
+          <div class="edhead"><b id="edTitle">Programa</b><span id="edCount" class="muted"></span></div>
+          <div id="blockMode">
+            <div id="palette" class="palette"></div>
+            <div id="program" class="program"></div>
+            <details class="pyprev" open>
+              <summary>Así se ve tu programa en Python</summary>
+              <pre id="pyPreview"></pre>
+            </details>
+          </div>
+          <div id="codeMode" class="hidden">
+            <div class="code">
+              <pre id="gutter" class="gutter"></pre>
+              <textarea id="codeArea" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+            </div>
+            <p class="muted small">Instrucciones: avanzar() · girar_izquierda() · girar_derecha() · recoger() · camino_libre() · hay_bateria() · en_meta() · print()</p>
+          </div>
+        </div>
+        <div class="card tutor">
+          <div class="edhead"><b>Tutor</b><span id="tutorMode" class="pill"></span></div>
+          <div id="tutorFeed" class="feed"></div>
+          <div class="tutorbar">
+            <button class="ghost" id="btnHint">💡 Pedir pista <span id="hintLvl"></span></button>
+          </div>
+          <form id="askForm" class="ask hidden">
+            <input id="askIn" maxlength="300" placeholder="Pregúntale al tutor sobre este reto…" autocomplete="off">
+            <button class="ghost" type="submit">Enviar</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CLASIFICACIÓN (estudiante) -->
+  <section id="scrRank" class="screen hidden">
+    <div class="maphead">
+      <div>
+        <p class="kicker" id="rkColegio">Clasificación</p>
+        <h2>Los más rápidos</h2>
+        <p class="muted small">Cuenta el tiempo con el que cada quien superó el reto por primera vez.</p>
+      </div>
+      <div class="seg" id="rkAlcance">
+        <button data-a="colegio" class="on">Mi colegio</button>
+        <button data-a="grado">Mi grado</button>
+        <button data-a="grupo">Mi curso</button>
+      </div>
+    </div>
+    <div id="rkBody"></div>
+  </section>
+
+  <!-- PANEL DOCENTE -->
+  <section id="scrPanel" class="screen hidden">
+    <div id="panelOffline" class="narrow card hidden">
+      <p class="kicker">Panel docente</p>
+      <h2 id="offTitle">Acceso restringido</h2>
+      <p id="offMsg" class="muted"></p>
+    </div>
+
+    <div id="panelLogin" class="narrow card login hidden">
+      <div class="tabs">
+        <button class="tab on" id="tabDocEntrar" type="button">Iniciar sesión</button>
+        <button class="tab" id="tabDocRegistro" type="button">Registrarme como docente</button>
+      </div>
+      <form id="loginForm" autocomplete="on">
+        <p class="muted small">Solo los docentes y el administrador pueden ver el avance de los estudiantes.</p>
+        <label>Usuario<input id="lgUser" name="username" autocomplete="username" required maxlength="32"></label>
+        <label>Contraseña<input id="lgPass" name="password" type="password" autocomplete="current-password" required maxlength="128"></label>
+        <p id="lgErr" class="err hidden"></p>
+        <button class="primary" type="submit">Entrar al panel</button>
+      </form>
+      <form id="docRegForm" class="hidden" autocomplete="off">
+        <p class="muted small">Elige tu colegio y escribe el <b>código del colegio</b> que te entregó el administrador de la plataforma. Así solo los docentes de cada colegio ven los datos de sus estudiantes.</p>
+        <label>Colegio<select id="drColegio" required></select></label>
+        <label>Código del colegio<input id="drCodigo" required maxlength="12" placeholder="CF-XXXXXX" autocomplete="off"></label>
+        <label>Nombre completo<input id="drNombre" required maxlength="120" autocomplete="name"></label>
+        <label>Usuario<input id="drUser" required maxlength="32" placeholder="ej.: profe.tecnologia" autocomplete="username"></label>
+        <label>Contraseña (mínimo 10 caracteres)<input id="drPass" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+        <label>Repite la contraseña<input id="drPass2" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+        <p id="drErr" class="err hidden"></p>
+        <button class="primary" type="submit">Crear cuenta docente</button>
+      </form>
+    </div>
+
+    <div id="panelBody" class="hidden">
+      <div class="maphead">
+        <div>
+          <p class="kicker">Panel docente</p>
+          <h2 id="pnColegio">Avance del curso</h2>
+          <p class="muted small"><span id="pnUser"></span> · Datos con seudónimos, separados por colegio.</p>
+        </div>
+        <div class="panelbtns">
+          <select id="pnColegioSel" class="hidden" title="Colegio"></select>
+          <select id="pnFiltro" title="Grado y curso"></select>
+          <button class="ghost" id="btnRefresh">↻ Actualizar</button>
+          <button class="ghost" id="btnCsv">Exportar CSV</button>
+          <button class="ghost" id="btnLogout">Cerrar sesión</button>
+        </div>
+      </div>
+      <div id="kpis" class="kpis"></div>
+      <div class="card"><h3>Estudiantes</h3><div id="panelTable" class="tablewrap"></div></div>
+      <div class="card"><h3>Clasificación</h3><div id="pnRank"></div></div>
+      <div class="card"><h3>Retos donde más se piden pistas</h3><div id="hintChart"></div></div>
+      <div class="card">
+        <h3>Datos de demostración</h3>
+        <p class="muted small">Crea 12 estudiantes simulados en este colegio (marcados como «simulado») para mostrar el panel y la clasificación. No pueden iniciar sesión.</p>
+        <div class="row">
+          <button class="ghost" id="btnDemo">Agregar estudiantes simulados</button>
+          <button class="ghost" id="btnDemoOff">Quitar estudiantes simulados</button>
+          <button class="ghost danger hidden" id="btnWipe">Borrar todos los estudiantes de este colegio</button>
+        </div>
+      </div>
+      <div id="adminBox" class="hidden">
+        <div class="card">
+          <h3>Colegios</h3>
+          <p class="muted small">Entrega a cada docente el código de su colegio para que se registre. Si un código se filtra, genera uno nuevo: las cuentas ya creadas siguen funcionando.</p>
+          <form id="colForm" class="inline">
+            <input id="colNombre" required maxlength="120" placeholder="Nombre del colegio">
+            <input id="colMunicipio" maxlength="80" value="Cúcuta" placeholder="Municipio">
+            <button class="primary" type="submit">Crear colegio</button>
+          </form>
+          <div id="colTable" class="tablewrap"></div>
+        </div>
+        <div class="card">
+          <h3>Cuentas docentes</h3>
+          <div id="docTable" class="tablewrap"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <dialog id="dlg">
+    <form method="dialog" id="dlgForm">
+      <h3 id="dlgTitle"></h3>
+      <p id="dlgText" class="muted"></p>
+      <input id="dlgInput" class="hidden" autocomplete="off">
+      <div class="row end">
+        <button value="no" class="ghost" type="submit" formnovalidate>Cancelar</button>
+        <button value="si" class="primary" id="dlgOk" type="submit">Aceptar</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="js/levels.js"></script>
+  <script src="js/interpreter.js"></script>
+  <script src="js/blocks.js"></script>
+  <script src="js/reglas.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/tutor.js"></script>
+  <script src="js/app.js"></script>
+  <script src="js/panel.js"></script>
+</body>
+</html>

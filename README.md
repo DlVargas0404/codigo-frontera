@@ -1,0 +1,186 @@
+# Código Frontera · v1.0
+
+Videojuego web con tutoría inteligente para aprender programación, pensado para estudiantes de grados 6 a 11 de Cúcuta.
+
+Proyecto Integrador AR (167410) · Ingeniería de Sistemas · Universidad de Pamplona.
+
+> **Desplegarlo gratis en internet (GitHub + Neon + Render):** sigue [`docs/GUIA_DESPLIEGUE.md`](docs/GUIA_DESPLIEGUE.md).
+
+## Qué incluye
+
+| Componente | Estado |
+|---|---|
+| Registro de estudiantes | Hecho |
+| Datos separados por colegio | Hecho |
+| Ruta de retos | Hecho |
+| Verificación en el servidor | Hecho |
+| Cronómetro por reto | Hecho |
+| Puntaje por tiempo | Hecho |
+| Clasificación | Hecho |
+| Registro de docentes | Hecho |
+| Administración | Hecho |
+| Base de datos | Hecho |
+| Retos y tutor | Hecho |
+| Modo práctica sin servidor | Hecho |
+| Niveles 2 a 4 (listas, objetos, recursión, algoritmos) | Pendiente |
+
+Detalle de cada componente:
+
+- **Registro de estudiantes:** seudónimo, colegio, grado (6 a 11) y grupo (`6-01`, `6-02`, `6-A`, `6-B`…), con PIN de 4 a 6 números.
+- **Datos separados por colegio:** cada docente ve solo su colegio; el administrador ve todos.
+- **Ruta de retos:** es un camino visual. Cada reto se abre al superar el anterior, y el bloqueo se aplica en el servidor.
+- **Verificación en el servidor:** el servidor vuelve a ejecutar cada solución en todos los mapas del reto antes de darlo por superado.
+- **Cronómetro por reto:**
+  - corre solo con el reto abierto;
+  - se pausa si se cambia de pestaña;
+  - el tiempo lo lleva el servidor.
+- **Puntaje por tiempo:** se calcula como `1000 − 2 × segundos` (mínimo 100), más 50 por la estrella de eficiencia y 50 por la estrella experta.
+- **Clasificación:** dos Top 5.
+  - El primero es por reto, de menor a mayor tiempo.
+  - El segundo es general, con quienes completaron los 9 retos, ordenados por tiempo promedio.
+  - El estudiante la ve por colegio, grado o curso; el docente la filtra por grado o curso.
+- **Registro de docentes:** cada docente elige su colegio y escribe el código que le da el administrador.
+- **Administración:**
+  - crear colegios;
+  - cambiar códigos;
+  - eliminar colegios y cuentas;
+  - cambiar el PIN de un estudiante;
+  - agregar y quitar datos simulados.
+- **Base de datos:** PostgreSQL (`db/schema.sql`), o un archivo local cuando no hay `DATABASE_URL`.
+- **Retos y tutor:** 9 retos en dos niveles (bloques y Python), intérprete de Python seguro, 3 pistas por reto y modo conversación con IA.
+- **Modo práctica sin servidor:** al abrir `index.html` con doble clic se puede jugar; el avance queda en el navegador.
+
+## Cómo ejecutarlo en un computador
+
+Requiere [Node.js 18 o superior](https://nodejs.org).
+
+- **Windows:** doble clic en `iniciar.bat`. La primera vez pide crear la cuenta del administrador. Luego abre http://localhost:8080.
+- **macOS o Linux:** `./iniciar.sh`.
+- **Sin base de datos externa:** los datos quedan en `datos/bd.json`. No hace falta `npm install`.
+- **Con PostgreSQL:** define `DATABASE_URL` y ejecuta `npm install`, una sola vez, para el paquete `pg`.
+
+```bash
+# Windows (PowerShell)
+$env:DATABASE_URL="postgresql://usuario:clave@servidor/bd?sslmode=require"; node server.js
+# macOS / Linux
+DATABASE_URL="postgresql://..." node server.js
+```
+
+El servidor crea las tablas solo al arrancar. También se pueden crear a mano con `psql "$DATABASE_URL" -f db/schema.sql`.
+
+## Variables de entorno
+
+| Variable | Para qué |
+|---|---|
+| `DATABASE_URL` | Cadena de conexión PostgreSQL (Neon, Supabase, Render). Si falta, se usa `datos/bd.json` |
+| `CF_SECRETO` | Texto aleatorio que firma las sesiones; así no se cierran si el servidor se reinicia |
+| `CF_ADMIN_USUARIO`, `CF_ADMIN_CLAVE`, `CF_ADMIN_NOMBRE` | Crean la cuenta de administrador al arrancar, si no existe. La clave debe tener 10 caracteres o más |
+| `ANTHROPIC_API_KEY`, `CF_MODELO` | Opcionales: tutor de IA en modo conversación |
+| `PORT` | Puerto (por defecto 8080) |
+
+`.env.ejemplo` tiene una plantilla.
+
+## Comandos
+
+```bash
+node server.js crear-colegio "Colegio Sagrado Corazón" Cúcuta   # muestra el código docente
+node server.js listar-colegios
+node server.js crear-docente admin "Nombre" admin               # administrador
+node server.js crear-docente profe.tec "Nombre" docente 1       # docente del colegio con id 1
+node server.js listar-docentes
+node server.js eliminar-docente profe.tec
+npm test                                                        # pruebas automáticas
+```
+
+No existen cuentas por defecto. Los docentes también pueden registrarse desde el juego, en **Panel docente → Registrarme como docente**, con el código de su colegio.
+
+## Cómo se separan los datos y los permisos
+
+| Quién | Qué puede hacer |
+|---|---|
+| Estudiante | Jugar los retos que tiene abiertos y ver la clasificación de su colegio |
+| Docente | Ver estudiantes, avance y clasificación **solo de su colegio**; filtrar por grado o curso; cambiar PIN; eliminar estudiantes; agregar o quitar datos simulados |
+| Administrador | Todo lo anterior en cualquier colegio; además, crear y eliminar colegios, cambiar códigos, eliminar cuentas docentes y borrar todos los estudiantes de un colegio |
+
+Todas las reglas se comprueban en el servidor. El navegador no decide qué reto está abierto, cuánto tiempo pasó ni si un programa es correcto.
+
+## Seguridad y protección de datos de menores
+
+**Datos que se guardan:**
+- Los estudiantes solo dan seudónimo, grado, grupo y banda de edad (menor o mayor de 13). El juego no pide nombre, documento ni correo.
+- Se rechazan los seudónimos que parecen un teléfono o un documento.
+- La base de datos no guarda contraseñas ni PIN: guarda solo su hash (scrypt con sal).
+
+**Sesiones y accesos:**
+- Las sesiones van en cookies firmadas (HMAC), `HttpOnly` y `SameSite=Strict`. Duran 4 horas para el docente y 8 para el estudiante.
+- Toda petición que cambia datos debe traer la cabecera `X-CF`, como protección adicional contra CSRF.
+- Hay límites de intentos: 10 inicios de sesión docentes cada 15 minutos por dirección, y 8 intentos de PIN cada 15 minutos por estudiante.
+- Ante un error de acceso se muestra el mismo mensaje, exista o no el usuario.
+
+**Tutor de IA:**
+- Los menores de 13 usan solo el modo guiado.
+- El modo conversación no recibe datos personales.
+- El servidor quita correos y teléfonos de los mensajes y bloquea las respuestas que traen soluciones completas.
+
+**Archivos protegidos:** la web no sirve `servidor/`, `db/`, `datos/`, `tests/`, `docs/`, `server.js` ni `package.json`.
+
+**Límites conocidos:**
+- El cronómetro mide el tiempo con el reto abierto. Un estudiante que ya conoce la solución (por ejemplo, copiada) obtiene un tiempo bajo.
+- El docente debe tener esto en cuenta al usar la clasificación como evaluación.
+
+## Pruebas
+
+```bash
+npm test                                                                   # retos + servidor con archivo local
+DATABASE_URL=postgres://... CF_PRUEBA_LIMPIAR_PG=si node tests/test_servidor.js   # servidor con PostgreSQL (¡borra las tablas!)
+```
+
+- `test_retos.js` (16 pruebas): solución de referencia de cada reto, tercera pista y mensajes de error en español.
+- `test_servidor.js` (69 pruebas): colegios y códigos, registro de docentes y estudiantes, formato de grados, separación por colegio, desbloqueo de la ruta, verificación en el servidor, cronómetro, puntaje, Top 5, permisos, cookies y archivos protegidos.
+- GitHub Actions (`.github/workflows/pruebas.yml`) ejecuta las pruebas con archivo local y con un PostgreSQL 16 real en cada envío.
+
+## Estructura
+
+```
+index.html               pantallas: inicio y acceso, ubicación, ruta, reto, clasificación, panel
+css/styles.css           estilos
+js/levels.js             banco de retos y pistas
+js/interpreter.js        intérprete de Python seguro con errores en español
+js/blocks.js             editor de bloques y traducción a Python
+js/reglas.js             reglas compartidas: desbloqueo de la ruta, puntaje, formato de grados
+js/game.js               dibujo del mapa y animación del dron
+js/tutor.js              diagnóstico de errores y conexión con el tutor de IA
+js/app.js                estudiante: acceso, ruta, cronómetro, ejecución, clasificación
+js/panel.js              panel docente y administración
+server.js                servidor y API REST
+servidor/almacen_pg.js   acceso a PostgreSQL
+servidor/almacen_json.js almacenamiento local en archivo (misma interfaz)
+db/schema.sql            esquema de la base de datos (tablas, índices y vistas)
+docs/GUIA_DESPLIEGUE.md  paso a paso del despliegue gratuito
+render.yaml              despliegue en Render (Blueprint)
+tests/                   pruebas automáticas
+iniciar.bat / .sh        inicio con doble clic
+crear_docente.bat        crea la cuenta de administrador en Windows
+```
+
+## Modelo de datos (PostgreSQL)
+
+```
+colegios (id, nombre, municipio, codigo_docente)
+   ├── docentes (id, usuario, nombre, rol, colegio_id → colegios, clave_sal, clave_hash)
+   └── estudiantes (id, colegio_id → colegios, seudonimo, grado 6–11, grupo, banda_edad, ruta, pin_hash)
+           └── progreso (estudiante_id → estudiantes, reto_id → retos, intentos, pistas, tiempo_seg,
+                         completado, tiempo_completado_seg, puntaje, estrellas, sin_pistas, completado_en)
+retos (id, orden, nivel, titulo, concepto, modo)
+vistas: v_ranking_reto, v_ranking_general
+```
+
+## Tecnologías
+
+- HTML, CSS y JavaScript sin frameworks.
+- Node.js 18 o superior, con una sola dependencia: `pg`.
+- PostgreSQL 14 o superior.
+
+## Autor
+
+Danny Lizka Vargas Rico · Ingeniería de Sistemas, Universidad de Pamplona.

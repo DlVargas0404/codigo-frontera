@@ -1,0 +1,21 @@
+{
+  "name": "codigo-frontera",
+  "version": "1.0.0",
+  "description": "Videojuego web con tutoría inteligente para el aprendizaje de programación en estudiantes de básica secundaria y media de Cúcuta",
+  "main": "server.js",
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/test_retos.js && node tests/test_servidor.js",
+    "crear-colegio": "node server.js crear-colegio",
+    "crear-docente": "node server.js crear-docente"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "author": "Danny Lizka Vargas Rico",
+  "license": "MIT",
+  "dependencies": {
+    "pg": "^8.23.1"
+  }
+}

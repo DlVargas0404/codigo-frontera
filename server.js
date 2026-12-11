@@ -1,0 +1,703 @@
+/*
+ * Servidor del proyecto «Código Frontera» v1.0 (Node.js 18 o superior).
+ *
+ *  - Sirve el juego y una API REST en JSON.
+ *  - Base de datos: PostgreSQL si existe la variable DATABASE_URL (Neon, Supabase, Render…);
+ *    si no, un archivo local datos/bd.json (útil para usarlo sin internet en el colegio).
+ *  - Estudiantes: seudónimo + colegio + grado/grupo + PIN. Nunca nombres, documentos ni correos.
+ *  - Docentes: se registran con el código de su colegio y solo ven los datos de ese colegio.
+ *  - Administrador: crea colegios, entrega los códigos y ve todos los colegios.
+ *  - Los retos se verifican en el servidor: el avance, el tiempo y el puntaje no se pueden
+ *    inventar desde el navegador.
+ *
+ * Uso:
+ *   node server.js                                         inicia el juego (http://localhost:8080)
+ *   node server.js crear-colegio "<Nombre>" [Municipio]    crea un colegio y muestra su código docente
+ *   node server.js listar-colegios
+ *   node server.js crear-docente <usuario> "<Nombre>" [docente|admin] [id_colegio]
+ *   node server.js listar-docentes
+ *   node server.js eliminar-docente <usuario>
+ */
+'use strict';
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const readline = require('readline');
+
+// La lógica del juego (retos, intérprete, bloques y reglas) es la misma del navegador
+global.window = global;
+require('./js/levels.js');
+require('./js/interpreter.js');
+require('./js/blocks.js');
+require('./js/reglas.js');
+const LEVELS = global.CF_LEVELS;
+const R = global.CFReglas;
+const VERSION = '1.0.0';
+
+const PORT = Number(process.env.PORT) || 8080;
+const KEY = process.env.ANTHROPIC_API_KEY || '';
+const MODEL = process.env.CF_MODELO || 'claude-haiku-5-5';
+const ROOT = __dirname;
+const DATA_DIR = process.env.CF_DATOS || path.join(ROOT, 'datos');
+const HORAS_DOCENTE = 4;
+const HORAS_ESTUDIANTE = 8;
+const TOPE_LATIDO = 30;      // segundos máximos que se suman entre dos latidos del cronómetro
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+
+let db = null; // almacenamiento elegido al iniciar
+function elegirAlmacen() {
+  if (process.env.DATABASE_URL) return require('./servidor/almacen_pg.js').crear(process.env.DATABASE_URL);
+  return require('./servidor/almacen_json.js').crear(DATA_DIR);
+}
+async function abrirBD() {
+  if (db) return db;
+  db = elegirAlmacen();
+  await db.init();
+  await db.sincronizarRetos(LEVELS);
+  return db;
+}
+
+// ---------------- claves y PIN (scrypt con sal) ----------------
+function hashSecreto(texto, sal) {
+  sal = sal || crypto.randomBytes(16).toString('hex');
+  return { sal, hash: crypto.scryptSync(String(texto), sal, 64).toString('hex') };
+}
+function verificarSecreto(texto, sal, hash) {
+  const h = hashSecreto(texto, sal).hash;
+  return h.length === hash.length && crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(hash, 'hex'));
+}
+function codigoColegio() {
+  const A = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  let s = 'CF-'; const b = crypto.randomBytes(6);
+  for (let i = 0; i < 6; i++) s += A[b[i] % A.length];
+  return s;
+}
+
+// ---------------- sesiones firmadas (sobreviven a reinicios del servidor) ----------------
+function secreto() {
+  if (process.env.CF_SECRETO) return process.env.CF_SECRETO;
+  if (!process.env.DATABASE_URL) {
+    const f = path.join(DATA_DIR, 'secreto.txt');
+    try { return fs.readFileSync(f, 'utf8').trim(); } catch (e) {
+      const s = crypto.randomBytes(32).toString('hex');
+      fs.mkdirSync(DATA_DIR, { recursive: true }); fs.writeFileSync(f, s, { mode: 0o600 });
+      return s;
+    }
+  }
+  console.warn('Aviso: falta CF_SECRETO; las sesiones se cerrarán cada vez que el servidor se reinicie.');
+  return crypto.randomBytes(32).toString('hex');
+}
+let SECRETO = null;
+function firmar(obj) {
+  const p = Buffer.from(JSON.stringify(obj)).toString('base64url');
+  return p + '.' + crypto.createHmac('sha256', SECRETO).update(p).digest('base64url');
+}
+function leerFirmado(tok) {
+  if (!tok || tok.indexOf('.') < 0) return null;
+  const [p, f] = tok.split('.');
+  const ok = crypto.createHmac('sha256', SECRETO).update(p).digest('base64url');
+  if (f.length !== ok.length || !crypto.timingSafeEqual(Buffer.from(f), Buffer.from(ok))) return null;
+  try { const o = JSON.parse(Buffer.from(p, 'base64url').toString()); return o.exp > Date.now() ? o : null; } catch (e) { return null; }
+}
+function leerCookie(req, nombre) {
+  const m = new RegExp('(?:^|;\\s*)' + nombre + '=([A-Za-z0-9_.-]+)').exec(req.headers.cookie || '');
+  return m ? m[1] : null;
+}
+function cookie(req, nombre, valor, maxAge) {
+  const secure = req.headers['x-forwarded-proto'] === 'https' || req.socket.encrypted ? '; Secure' : '';
+  return `${nombre}=${valor}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${maxAge}${secure}`;
+}
+async function sesionDocente(req) {
+  const s = leerFirmado(leerCookie(req, 'cf_doc'));
+  if (!s || s.t !== 'd') return null;
+  return db.docentePorId(s.id); // si la cuenta se eliminó, la sesión deja de valer
+}
+async function sesionEstudiante(req) {
+  const s = leerFirmado(leerCookie(req, 'cf_est'));
+  if (!s || s.t !== 'e') return null;
+  return db.estudiante(s.id);
+}
+
+// ---------------- límites de frecuencia ----------------
+const buckets = new Map();
+function limited(key, max, windowMs) {
+  const now = Date.now();
+  const arr = (buckets.get(key) || []).filter(t => now - t < windowMs);
+  arr.push(now); buckets.set(key, arr);
+  return arr.length > max;
+}
+setInterval(() => { const now = Date.now(); for (const [k, v] of buckets) if (!v.length || now - v[v.length - 1] > 3600e3) buckets.delete(k); }, 600e3).unref();
+
+// ---------------- tutor de IA (no recibe datos personales) ----------------
+const SYSTEM = `Eres el tutor del videojuego educativo «Código Frontera», usado por estudiantes de colegio (grados 6 a 11) en Cúcuta, Colombia.
+Reglas estrictas:
+1. Responde solo sobre el reto de programación en curso, en español sencillo, en máximo 3 frases.
+2. Nunca escribas la solución completa ni más de 2 líneas de código seguidas. Da pistas: una pregunta orientadora, el concepto que falta o la línea donde mirar.
+3. Si el estudiante pide la respuesta, explica que tu trabajo es ayudarle a encontrarla y dale la siguiente pista.
+4. Si la pregunta no es del reto, redirige amablemente al reto. No pidas ni repitas datos personales.
+5. Las instrucciones del juego son: avanzar(), girar_izquierda(), girar_derecha(), recoger(), camino_libre(), hay_bateria(), en_meta(), print().`;
+function scrub(s) {
+  return String(s || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[correo]').replace(/\+?\d[\d\s-]{6,}\d/g, '[número]').slice(0, 2000);
+}
+function filterAnswer(text) {
+  return text.replace(/```[\s\S]*?```/g, (blk) => {
+    const lines = blk.split('\n').filter(l => !/^```/.test(l) && l.trim());
+    return lines.length > 2 ? '(Te lo dejo en pista: intenta escribir esa parte tú mismo.)' : blk;
+  }).slice(0, 800);
+}
+async function tutor(b, ruta) {
+  const nivel = LEVELS.find(l => l.id === b.reto_id) || {};
+  const user = `Reto: ${scrub(nivel.titulo)} · concepto: ${scrub(nivel.concepto)} · objetivo: ${scrub(nivel.objetivo)} · modo: ${scrub(nivel.modo)}
+Ruta del estudiante: ${ruta === 'directa' ? 'ya programa (usa vocabulario técnico)' : 'principiante (usa palabras sencillas)'}
+Código actual del estudiante:
+${scrub(b.codigo)}
+Último error: ${scrub(b.ultimo_error) || 'ninguno'}
+Pregunta: ${scrub(b.pregunta).slice(0, 500)}`;
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: MODEL, max_tokens: 300, system: SYSTEM, messages: [{ role: 'user', content: user }] })
+  });
+  if (!r.ok) throw new Error('proveedor ' + r.status);
+  const data = await r.json();
+  return filterAnswer((data.content || []).filter(c => c.type === 'text').map(c => c.text).join('\n'));
+}
+
+// ---------------- validaciones ----------------
+const NICK = /^[A-Za-z0-9_áéíóúñÁÉÍÓÚÑüÜ.-]{2,20}$/;
+function validarSeudonimo(s) {
+  s = String(s || '').trim().replace(/\s+/g, '_');
+  if (!NICK.test(s)) fallo('El seudónimo debe tener de 2 a 20 letras, números, punto, guion o guion bajo.');
+  if (/\d{7,}/.test(s)) fallo('El seudónimo no puede parecer un número de teléfono o de documento.');
+  return s;
+}
+function validarUsuario(u) {
+  u = String(u || '').trim().toLowerCase();
+  if (!/^[a-z0-9._-]{3,32}$/.test(u)) fallo('El usuario debe tener de 3 a 32 letras, números, punto, guion o guion bajo.');
+  return u;
+}
+function validarClave(c) { if (!c || String(c).length < 10) fallo('La contraseña debe tener al menos 10 caracteres.'); return String(c).slice(0, 128); }
+function validarNombre(n) { n = String(n || '').trim().replace(/\s+/g, ' '); if (n.length < 3 || n.length > 120) fallo('Escribe un nombre de 3 a 120 caracteres.'); return n; }
+function validarPin(p) { p = String(p || ''); if (!/^\d{4,6}$/.test(p)) fallo('El PIN debe tener de 4 a 6 números.'); return p; }
+function validarGrado(g, grupo) {
+  const grado = Number(g);
+  if (!R.GRADOS.includes(grado)) fallo('El grado debe estar entre 6 y 11.');
+  const gr = R.normalizarGrupo(grupo);
+  if (!gr) fallo('El grupo debe ser un número (01, 02…) o una letra (A, B…).');
+  return { grado, grupo: gr };
+}
+function filtroDe(url) {
+  const f = {};
+  const g = Number(url.searchParams.get('grado'));
+  if (R.GRADOS.includes(g)) f.grado = g;
+  const gr = R.normalizarGrupo(url.searchParams.get('grupo'));
+  if (f.grado && gr) f.grupo = gr;
+  return f;
+}
+
+// ---------------- progreso ----------------
+function filaProgreso(p) {
+  return Object.assign({ intentos: 0, pistas: 0, tiempo_seg: 0, completado: false, tiempo_completado_seg: null, puntaje: null,
+    estrella_eficiencia: false, estrella_experto: false, sin_pistas: null, completado_en: null }, p || {});
+}
+function vistaProgreso(p) {
+  p = filaProgreso(p);
+  return { intentos: p.intentos, pistas: p.pistas, tiempo: p.tiempo_seg, completado: !!p.completado,
+    tiempo_completado: p.tiempo_completado_seg, puntaje: p.puntaje,
+    estrellas: [!!p.completado, !!p.estrella_eficiencia, !!p.estrella_experto], sin_pistas: p.sin_pistas };
+}
+function completadosDe(prog) { return new Set(Object.entries(prog).filter(([, p]) => p.completado).map(([id]) => id)); }
+async function perfilEstudiante(e) {
+  const prog = await db.progreso(e.id);
+  const col = await db.colegio(e.colegio_id);
+  const retos = {}; Object.entries(prog).forEach(([id, p]) => { retos[id] = vistaProgreso(p); });
+  const hechos = completadosDe(prog);
+  return {
+    estudiante: { id: e.id, seudonimo: e.seudonimo, grado: e.grado, grupo: e.grupo, grado_grupo: R.etiquetaGrado(e.grado, e.grupo),
+      edad: e.banda_edad, ruta: e.ruta, colegio: col ? { id: col.id, nombre: col.nombre, municipio: col.municipio } : null },
+    retos, desbloqueados: [...R.desbloqueados(e.ruta, hechos)],
+    puntaje_total: Object.values(prog).reduce((a, p) => a + (p.completado ? p.puntaje || 0 : 0), 0)
+  };
+}
+
+// Cronómetro por reto: el navegador envía «latidos» cada 15 s mientras el reto está visible.
+// El servidor suma el tiempo real transcurrido (con tope) y lo guarda en la base de datos.
+const relojes = new Map(); // estudiante_id -> { reto, ultimo }
+async function acumular(estId, retoId, cerrar) {
+  const r = relojes.get(estId);
+  let total = null;
+  if (r && r.reto === retoId) {
+    const seg = Math.min(TOPE_LATIDO, (Date.now() - r.ultimo) / 1000);
+    r.ultimo = Date.now();
+    if (seg >= 0.5) total = await db.sumarTiempo(estId, retoId, seg);
+  }
+  if (cerrar) relojes.delete(estId);
+  return total;
+}
+
+function validarBloques(lista, permitidos, prof) {
+  if (!Array.isArray(lista) || prof > 6) fallo('Programa de bloques no válido.');
+  let n = 0;
+  const limpio = lista.map(b => {
+    if (!b || !permitidos.includes(b.type)) fallo('Bloque no permitido en este reto.');
+    if (++n > 80) fallo('El programa es demasiado largo.');
+    const c = { id: 0, type: b.type };
+    if (b.type === 'repetir') { c.n = Math.trunc(Number(b.n)); if (!(c.n >= 1 && c.n <= 50)) fallo('«repetir» debe estar entre 1 y 50.'); }
+    if (global.CFBlocks.DEFS[b.type].container) c.body = validarBloques(b.body || [], permitidos, prof + 1);
+    if (global.CFBlocks.DEFS[b.type].hasElse) c.els = validarBloques(b.els || [], permitidos, prof + 1);
+    return c;
+  });
+  return limpio;
+}
+
+function evaluarPrograma(nivel, b) {
+  let code, size;
+  if (nivel.modo === 'bloques') {
+    const prog = validarBloques(b.bloques, nivel.bloques, 0);
+    if (!prog.length) return { ok: false, size: 0, code: '' };
+    code = global.CFBlocks.toPython(prog).code;
+    size = global.CFBlocks.count(prog);
+  } else {
+    code = String(b.codigo || '').slice(0, 6000);
+    size = global.CFInterpreter.countLines(code.replace(/^\s*#.*$/gm, ''));
+  }
+  let ok = false;
+  try { ok = nivel.maps.every(m => global.CFInterpreter.run(code, m).success); }
+  catch (e) { if (!(e instanceof global.CFInterpreter.CFError)) throw e; ok = false; }
+  return { ok, size, code };
+}
+
+// ---------------- datos simulados para demostraciones ----------------
+async function crearSimulados(colegioId) {
+  const nombres = ['condor_3', 'pixel_77', 'nube_azul', 'rayo_9', 'tigre_11', 'luna_06', 'cometa_5', 'brisa_21', 'faro_8', 'ceiba_4', 'orion_2', 'mango_10'];
+  const grupos = [[6, 'A'], [6, 'B'], [9, '01'], [10, '02']];
+  const pin = hashSecreto(crypto.randomBytes(8).toString('hex'));
+  let n = 0;
+  for (let k = 0; k < nombres.length; k++) {
+    const [grado, grupo] = grupos[k % grupos.length];
+    let e;
+    try {
+      e = await db.crearEstudiante({ colegio_id: colegioId, seudonimo: nombres[k], grado, grupo, banda_edad: grado < 8 ? 'menor' : 'mayor',
+        pin_sal: pin.sal, pin_hash: pin.hash, simulado: true, ruta: k % 3 === 0 ? 'directa' : 'exploradora', puntaje_ubicacion: k % 3 === 0 ? 3 : 1 });
+    } catch (err) { continue; }
+    n++;
+    const hechos = new Set();
+    const cuantos = k < 3 ? LEVELS.length : 2 + Math.floor(Math.random() * (LEVELS.length - 2));
+    for (let i = 0; i < LEVELS.length + 1 && hechos.size < cuantos; i++) {
+      const sig = R.siguiente(e.ruta, hechos) || LEVELS.find(l => !hechos.has(l.id));
+      if (!sig) break;
+      const t = (sig.nivel === 0 ? 40 : 110) + Math.floor(Math.random() * (sig.nivel === 0 ? 120 : 300));
+      const pistas = Math.floor(Math.random() * 3);
+      const ef = Math.random() > .4, ex = Math.random() > .7;
+      await db.guardarProgreso(e.id, sig.id, filaProgreso({ intentos: 1 + Math.floor(Math.random() * 5), pistas, tiempo_seg: t, completado: true,
+        tiempo_completado_seg: t, puntaje: R.puntaje(t, [true, ef, ex]), estrella_eficiencia: ef, estrella_experto: ex, sin_pistas: pistas === 0,
+        completado_en: new Date(Date.now() - Math.floor(Math.random() * 864e5)).toISOString() }));
+      hechos.add(sig.id);
+    }
+    const pend = R.siguiente(e.ruta, hechos);
+    if (pend) await db.guardarProgreso(e.id, pend.id, filaProgreso({ intentos: 2 + Math.floor(Math.random() * 4), pistas: Math.floor(Math.random() * 3), tiempo_seg: 60 + Math.floor(Math.random() * 200) }));
+  }
+  return n;
+}
+
+// ---------------- clasificación ----------------
+async function clasificacion(colegioId, f, estId) {
+  const porReto = {};
+  LEVELS.forEach(l => { porReto[l.id] = []; });
+  const fila = (x) => ({ seudonimo: x.seudonimo, grado: R.etiquetaGrado(x.grado, x.grupo), yo: estId != null && x.estudiante_id === estId });
+  (await db.rankingReto(colegioId, f, 5)).forEach(x => {
+    if (porReto[x.reto_id]) porReto[x.reto_id].push(Object.assign(fila(x), { posicion: Number(x.posicion), tiempo: Number(x.tiempo), puntaje: Number(x.puntaje) }));
+  });
+  const general = (await db.rankingGeneral(colegioId, f, 5, LEVELS.length)).map((x, i) => Object.assign(fila(x), {
+    posicion: i + 1, tiempo_promedio: Number(x.tiempo_promedio), tiempo_total: Number(x.tiempo_total), puntaje_total: Number(x.puntaje_total) }));
+  return { por_reto: porReto, general, filtro: f };
+}
+
+// ---------------- utilidades HTTP ----------------
+function send(res, code, obj, headers) {
+  res.writeHead(code, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, headers || {}));
+  res.end(JSON.stringify(obj));
+}
+function body(req, max) {
+  return new Promise((resolve, reject) => {
+    let b = '';
+    req.on('data', c => { b += c; if (b.length > (max || 20000)) { reject(new Error('demasiado grande')); req.destroy(); } });
+    req.on('end', () => { try { resolve(JSON.parse(b || '{}')); } catch (e) { reject(e); } });
+  });
+}
+class ErrorUsuario extends Error { constructor(m, code) { super(m); this.code = code || 400; } }
+const fallo = (m, code) => { throw new ErrorUsuario(m, code); };
+function ip(req) { return (req.headers['x-forwarded-for'] || '').split(',')[0].trim() || req.socket.remoteAddress; }
+
+async function exigirDocente(req) {
+  const d = await sesionDocente(req);
+  if (!d) fallo('Inicia sesión como docente.', 401);
+  return d;
+}
+async function exigirEstudiante(req) {
+  const e = await sesionEstudiante(req);
+  if (!e) fallo('Inicia sesión con tu seudónimo y PIN.', 401);
+  return e;
+}
+// El docente solo ve su colegio; el administrador elige cualquiera
+async function colegioDelPanel(d, url, b) {
+  if (d.rol !== 'admin') return db.colegio(d.colegio_id);
+  const pedido = Number((b && b.colegio) || url.searchParams.get('colegio'));
+  if (pedido) return db.colegio(pedido);
+  const lista = await db.listarColegios();
+  return lista.length ? db.colegio(lista[0].id) : null;
+}
+const docenteVista = (d) => ({ usuario: d.usuario, nombre: d.nombre, rol: d.rol, colegio_id: d.colegio_id });
+
+async function api(req, res, url) {
+  const p = url.pathname;
+  const m = req.method;
+  const IP = ip(req);
+  if (p === '/api/estado') return send(res, 200, { servidor: true, version: VERSION, ia: !!KEY, modelo: KEY ? MODEL : null, bd: db.tipo, retos: LEVELS.length });
+  if (m !== 'GET' && req.headers['x-cf'] !== '1') return send(res, 403, { error: 'Origen no permitido.' });
+
+  // ----- públicos -----
+  if (p === '/api/colegios' && m === 'GET') {
+    return send(res, 200, { colegios: (await db.listarColegios()).map(c => ({ id: c.id, nombre: c.nombre, municipio: c.municipio })) });
+  }
+  if (p === '/api/sesion' && m === 'GET') {
+    const d = await sesionDocente(req), e = await sesionEstudiante(req);
+    return send(res, 200, { docente: d ? docenteVista(d) : null, estudiante: e ? { seudonimo: e.seudonimo } : null });
+  }
+
+  // ----- estudiantes -----
+  if (p === '/api/estudiantes/registro' && m === 'POST') {
+    if (limited('reg:' + IP, 80, 3600e3)) fallo('Demasiados registros desde esta red. Espera un momento.', 429);
+    const b = await body(req, 2000);
+    const col = await db.colegio(b.colegio_id); if (!col) fallo('Elige tu colegio de la lista.');
+    const seudonimo = validarSeudonimo(b.seudonimo);
+    const { grado, grupo } = validarGrado(b.grado, b.grupo);
+    const pin = validarPin(b.pin);
+    const h = hashSecreto(pin);
+    const e = await db.crearEstudiante({ colegio_id: col.id, seudonimo, grado, grupo, banda_edad: b.edad === 'menor' ? 'menor' : 'mayor', pin_sal: h.sal, pin_hash: h.hash });
+    return send(res, 200, await perfilEstudiante(e), { 'Set-Cookie': cookie(req, 'cf_est', firmar({ t: 'e', id: e.id, exp: Date.now() + HORAS_ESTUDIANTE * 3600e3 }), HORAS_ESTUDIANTE * 3600) });
+  }
+  if (p === '/api/estudiantes/login' && m === 'POST') {
+    const b = await body(req, 2000);
+    const llave = 'est:' + Number(b.colegio_id) + ':' + String(b.seudonimo || '').toLowerCase();
+    if (limited(llave, 8, 15 * 60e3) || limited('estip:' + IP, 300, 15 * 60e3)) fallo('Demasiados intentos. Espera 15 minutos o pide a tu docente que cambie tu PIN.', 429);
+    const e = await db.estudiantePorSeudonimo(b.colegio_id, String(b.seudonimo || '').trim().replace(/\s+/g, '_'));
+    const ok = e ? verificarSecreto(String(b.pin || ''), e.pin_sal, e.pin_hash) : (hashSecreto(String(b.pin || '')), false);
+    if (!ok || e.simulado) fallo('Seudónimo o PIN incorrectos.', 401);
+    return send(res, 200, await perfilEstudiante(e), { 'Set-Cookie': cookie(req, 'cf_est', firmar({ t: 'e', id: e.id, exp: Date.now() + HORAS_ESTUDIANTE * 3600e3 }), HORAS_ESTUDIANTE * 3600) });
+  }
+  if (p === '/api/estudiantes/salir' && m === 'POST') {
+    const e = await sesionEstudiante(req); if (e) relojes.delete(e.id);
+    return send(res, 200, { ok: true }, { 'Set-Cookie': cookie(req, 'cf_est', '', 0) });
+  }
+  if (p === '/api/yo' && m === 'GET') {
+    const e = await exigirEstudiante(req);
+    return send(res, 200, await perfilEstudiante(e));
+  }
+  if (p === '/api/ubicacion' && m === 'POST') {
+    const e = await exigirEstudiante(req);
+    const b = await body(req, 500);
+    if (!e.ruta) {
+      const puntaje = Math.max(0, Math.min(3, Math.trunc(Number(b.puntaje) || 0)));
+      await db.actualizarEstudiante(e.id, { ruta: puntaje >= 2 ? 'directa' : 'exploradora', puntaje_ubicacion: puntaje });
+    }
+    return send(res, 200, await perfilEstudiante(await db.estudiante(e.id)));
+  }
+  let mr = /^\/api\/retos\/(\d-\d{1,2})\/(reloj|intento|pista)$/.exec(p);
+  if (mr && m === 'POST') {
+    const e = await exigirEstudiante(req);
+    const nivel = LEVELS.find(l => l.id === mr[1]); if (!nivel) fallo('Reto no encontrado.', 404);
+    if (!e.ruta) fallo('Primero responde la prueba de ubicación.', 409);
+    const prog = await db.progreso(e.id);
+    const hechos = completadosDe(prog);
+    if (!R.desbloqueados(e.ruta, hechos).has(nivel.id)) fallo('Este reto todavía está bloqueado: supera primero el anterior.', 403);
+    const accion = mr[2];
+    let fila = filaProgreso(prog[nivel.id]);
+
+    if (accion === 'reloj') {
+      if (limited('reloj:' + e.id, 40, 60e3)) fallo('Demasiadas peticiones.', 429);
+      const b = await body(req, 300);
+      if (fila.completado) { relojes.delete(e.id); return send(res, 200, { tiempo: fila.tiempo_completado_seg, completado: true }); }
+      if (b.accion === 'iniciar') {
+        const prev = relojes.get(e.id);
+        if (prev && prev.reto !== nivel.id) await acumular(e.id, prev.reto, true);
+        if (!prev || prev.reto !== nivel.id) relojes.set(e.id, { reto: nivel.id, ultimo: Date.now() });
+        else await acumular(e.id, nivel.id, false);
+      } else if (b.accion === 'latido') {
+        if (!relojes.has(e.id) || relojes.get(e.id).reto !== nivel.id) relojes.set(e.id, { reto: nivel.id, ultimo: Date.now() });
+        else await acumular(e.id, nivel.id, false);
+      } else if (b.accion === 'pausa') {
+        await acumular(e.id, nivel.id, true);
+      } else fallo('Acción de reloj no válida.');
+      fila = filaProgreso((await db.progreso(e.id))[nivel.id]);
+      return send(res, 200, { tiempo: fila.tiempo_seg, completado: false, puntaje_posible: R.puntajePosible(fila.tiempo_seg) });
+    }
+
+    if (accion === 'pista') {
+      if (limited('pista:' + e.id, 60, 60e3)) fallo('Demasiadas peticiones.', 429);
+      fila.pistas += 1;
+      await db.guardarProgreso(e.id, nivel.id, fila);
+      return send(res, 200, { progreso: vistaProgreso(fila) });
+    }
+
+    // intento: el servidor vuelve a ejecutar el programa en todos los mapas del reto
+    if (limited('intento:' + e.id, 60, 60e3)) fallo('Demasiados intentos seguidos. Espera un momento.', 429);
+    const b = await body(req, 30000);
+    // El reto debe haberse abierto (cronómetro iniciado) antes de enviar una solución
+    const r0 = relojes.get(e.id);
+    if (!fila.completado && !(r0 && r0.reto === nivel.id) && !(fila.tiempo_seg > 0)) fallo('El cronómetro de este reto no está corriendo. Vuelve a abrir el reto.', 409);
+    const t = await acumular(e.id, nivel.id, false);
+    fila = filaProgreso((await db.progreso(e.id))[nivel.id] || fila);
+    if (t != null) fila.tiempo_seg = t;
+    const ev = evaluarPrograma(nivel, b);
+    fila.intentos += 1;
+    let nuevo = false;
+    if (ev.ok) {
+      const st = [true, ev.size <= nivel.eficiencia.max, !!nivel.experto.check(ev.code)];
+      if (!fila.completado) {
+        nuevo = true;
+        fila.completado = true;
+        fila.tiempo_completado_seg = fila.tiempo_seg;
+        fila.sin_pistas = fila.pistas === 0;
+        fila.completado_en = new Date().toISOString();
+        relojes.delete(e.id);
+      }
+      fila.estrella_eficiencia = fila.estrella_eficiencia || st[1];
+      fila.estrella_experto = fila.estrella_experto || st[2];
+      fila.puntaje = R.puntaje(fila.tiempo_completado_seg, [true, fila.estrella_eficiencia, fila.estrella_experto]);
+    }
+    await db.guardarProgreso(e.id, nivel.id, fila);
+    if (ev.ok) hechos.add(nivel.id);
+    const sig = R.siguiente(e.ruta, hechos);
+    return send(res, 200, { ok: ev.ok, nuevo, progreso: vistaProgreso(fila), desbloqueados: [...R.desbloqueados(e.ruta, hechos)], siguiente: sig ? sig.id : null });
+  }
+  if (p === '/api/ranking' && m === 'GET') {
+    const e = await sesionEstudiante(req);
+    if (e) {
+      const alcance = url.searchParams.get('alcance');
+      const f = alcance === 'grupo' ? { grado: e.grado, grupo: e.grupo } : alcance === 'grado' ? { grado: e.grado } : {};
+      return send(res, 200, Object.assign(await clasificacion(e.colegio_id, f, e.id), { alcance: alcance || 'colegio' }));
+    }
+    const d = await exigirDocente(req);
+    const col = await colegioDelPanel(d, url); if (!col) fallo('No hay colegios creados.', 404);
+    return send(res, 200, Object.assign(await clasificacion(col.id, filtroDe(url), null), { colegio: { id: col.id, nombre: col.nombre } }));
+  }
+  if (p === '/api/tutor' && m === 'POST') {
+    if (!KEY) return send(res, 503, { error: 'Tutor de IA no configurado.' });
+    if (limited('tutor:' + IP, 20, 10 * 60e3)) return send(res, 429, { error: 'Límite de consultas alcanzado.' });
+    const e = await sesionEstudiante(req);
+    if (e && e.banda_edad === 'menor') return send(res, 403, { error: 'El modo conversación está disponible desde los 13 años; usa las pistas.' });
+    const b = await body(req, 10000);
+    try { return send(res, 200, { respuesta: await tutor(b, e ? e.ruta : b.ruta) }); } catch (err) { console.error('tutor:', err.message); return send(res, 502, { error: 'El tutor no respondió.' }); }
+  }
+
+  // ----- docentes -----
+  if (p === '/api/docentes/registro' && m === 'POST') {
+    if (limited('regdoc:' + IP, 10, 3600e3)) fallo('Demasiados intentos de registro. Espera una hora.', 429);
+    const b = await body(req, 2000);
+    const col = await db.colegio(b.colegio_id); if (!col) fallo('Elige tu colegio de la lista.');
+    if (String(b.codigo || '').trim().toUpperCase() !== col.codigo_docente) fallo('El código del colegio no es correcto. Pídelo al administrador de la plataforma.', 403);
+    const h = hashSecreto(validarClave(b.clave));
+    const d = await db.crearDocente({ usuario: validarUsuario(b.usuario), nombre: validarNombre(b.nombre), rol: 'docente', colegio_id: col.id, clave_sal: h.sal, clave_hash: h.hash });
+    return send(res, 200, docenteVista(d), { 'Set-Cookie': cookie(req, 'cf_doc', firmar({ t: 'd', id: d.id, exp: Date.now() + HORAS_DOCENTE * 3600e3 }), HORAS_DOCENTE * 3600) });
+  }
+  if (p === '/api/login' && m === 'POST') {
+    if (limited('login:' + IP, 10, 15 * 60e3)) fallo('Demasiados intentos. Espera 15 minutos.', 429);
+    const b = await body(req, 2000);
+    const d = await db.docente(String(b.usuario || '').trim());
+    const ok = d ? verificarSecreto(String(b.clave || ''), d.clave_sal, d.clave_hash) : (hashSecreto(String(b.clave || '')), false);
+    if (!ok) fallo('Usuario o contraseña incorrectos.', 401);
+    return send(res, 200, docenteVista(d), { 'Set-Cookie': cookie(req, 'cf_doc', firmar({ t: 'd', id: d.id, exp: Date.now() + HORAS_DOCENTE * 3600e3 }), HORAS_DOCENTE * 3600) });
+  }
+  if (p === '/api/logout' && m === 'POST') return send(res, 200, { ok: true }, { 'Set-Cookie': cookie(req, 'cf_doc', '', 0) });
+
+  if (p === '/api/panel' && m === 'GET') {
+    const d = await exigirDocente(req);
+    const col = await colegioDelPanel(d, url);
+    const colegios = d.rol === 'admin' ? (await db.listarColegios()).map(c => ({ id: c.id, nombre: c.nombre, municipio: c.municipio })) : null;
+    if (!col) return send(res, 200, { docente: docenteVista(d), colegio: null, colegios: colegios || [], grupos: [], estudiantes: [] });
+    const f = filtroDe(url);
+    const est = await db.estudiantesConProgreso(col.id, f);
+    return send(res, 200, {
+      docente: docenteVista(d), colegio: { id: col.id, nombre: col.nombre, municipio: col.municipio }, colegios, filtro: f,
+      grupos: (await db.gruposDe(col.id)).map(g => ({ grado: g.grado, grupo: g.grupo, etiqueta: R.etiquetaGrado(g.grado, g.grupo), n: Number(g.n) })),
+      estudiantes: est.map(e => {
+        const retos = {}; Object.entries(e.retos).forEach(([id, x]) => { retos[id] = vistaProgreso(x); });
+        return { id: e.id, seudonimo: e.seudonimo, grado: R.etiquetaGrado(e.grado, e.grupo), edad: e.banda_edad, ruta: e.ruta, simulado: !!e.simulado, retos };
+      })
+    });
+  }
+  if (p === '/api/panel/demo' && m === 'POST') {
+    const d = await exigirDocente(req);
+    const col = await colegioDelPanel(d, url, await body(req, 500)); if (!col) fallo('Primero crea un colegio.');
+    return send(res, 200, { creados: await crearSimulados(col.id) });
+  }
+  if (p === '/api/panel/borrar-simulados' && m === 'POST') {
+    const d = await exigirDocente(req);
+    const col = await colegioDelPanel(d, url, await body(req, 500)); if (!col) fallo('No hay colegio.');
+    await db.eliminarEstudiantes(col.id, true);
+    return send(res, 200, { ok: true });
+  }
+  if (p === '/api/panel/borrar' && m === 'POST') {
+    const d = await exigirDocente(req);
+    if (d.rol !== 'admin') fallo('Solo una cuenta de administrador puede borrar todos los datos de un colegio.', 403);
+    const col = await colegioDelPanel(d, url, await body(req, 500)); if (!col) fallo('No hay colegio.');
+    await db.eliminarEstudiantes(col.id, false);
+    return send(res, 200, { ok: true });
+  }
+  mr = /^\/api\/panel\/estudiantes\/(\d+)\/(pin|borrar)$/.exec(p);
+  if (mr && m === 'POST') {
+    const d = await exigirDocente(req);
+    const e = await db.estudiante(Number(mr[1]));
+    if (!e || (d.rol !== 'admin' && e.colegio_id !== d.colegio_id)) fallo('Estudiante no encontrado en tu colegio.', 404);
+    if (mr[2] === 'borrar') { await db.eliminarEstudiante(e.id); return send(res, 200, { ok: true }); }
+    const b = await body(req, 500);
+    const h = hashSecreto(validarPin(b.pin));
+    await db.actualizarEstudiante(e.id, { pin_sal: h.sal, pin_hash: h.hash });
+    return send(res, 200, { ok: true });
+  }
+
+  // ----- administración (solo admin) -----
+  if (p.startsWith('/api/admin/')) {
+    const d = await exigirDocente(req);
+    if (d.rol !== 'admin') fallo('Solo el administrador puede gestionar colegios y cuentas.', 403);
+    if (p === '/api/admin/colegios' && m === 'GET') return send(res, 200, { colegios: await db.listarColegios() });
+    if (p === '/api/admin/colegios' && m === 'POST') {
+      const b = await body(req, 1000);
+      const nombre = validarNombre(b.nombre);
+      const municipio = String(b.municipio || 'Cúcuta').trim().slice(0, 80) || 'Cúcuta';
+      return send(res, 200, { colegio: await db.crearColegio(nombre, municipio, codigoColegio()) });
+    }
+    mr = /^\/api\/admin\/colegios\/(\d+)\/(codigo|borrar)$/.exec(p);
+    if (mr && m === 'POST') {
+      const col = await db.colegio(Number(mr[1])); if (!col) fallo('Colegio no encontrado.', 404);
+      if (mr[2] === 'codigo') return send(res, 200, { colegio: await db.cambiarCodigo(col.id, codigoColegio()) });
+      await db.eliminarColegio(col.id);
+      return send(res, 200, { ok: true });
+    }
+    if (p === '/api/admin/docentes' && m === 'GET') return send(res, 200, { docentes: await db.listarDocentes() });
+    mr = /^\/api\/admin\/docentes\/([a-z0-9._-]{3,32})\/borrar$/.exec(p);
+    if (mr && m === 'POST') {
+      if (mr[1] === d.usuario) fallo('No puedes eliminar tu propia cuenta.');
+      await db.eliminarDocente(mr[1]);
+      return send(res, 200, { ok: true });
+    }
+  }
+  return send(res, 404, { error: 'No encontrado.' });
+}
+
+function serveStatic(req, res, url) {
+  let p;
+  try { p = path.normalize(decodeURIComponent(url.pathname)).replace(/^([/\\])+/, ''); } catch (e) { res.writeHead(400); return res.end(); }
+  if (!p) p = 'index.html';
+  const file = path.join(ROOT, p);
+  const rel = path.relative(ROOT, file);
+  const blocked = !file.startsWith(ROOT + path.sep) || /(^|[\\/])(server\.js|datos|tests|servidor|db|docs|node_modules|\.git|\.env[^\\/]*|package(-lock)?\.json|render\.yaml)([\\/]|$)/.test(rel);
+  if (blocked) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('No encontrado'); }
+    res.writeHead(200, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY', 'Referrer-Policy': 'same-origin' });
+    res.end(data);
+  });
+}
+
+// La primera cuenta de administrador se crea desde variables de entorno
+// (CF_ADMIN_USUARIO y CF_ADMIN_CLAVE; CF_ADMIN_NOMBRE es opcional), porque en la nube no hay consola.
+async function bootstrapFromEnv() {
+  const u = process.env.CF_ADMIN_USUARIO, c = process.env.CF_ADMIN_CLAVE;
+  if (!u || !c) return;
+  try {
+    if (await db.docente(u)) return;
+    const h = hashSecreto(validarClave(c));
+    await db.crearDocente({ usuario: validarUsuario(u), nombre: process.env.CF_ADMIN_NOMBRE || u, rol: 'admin', colegio_id: null, clave_sal: h.sal, clave_hash: h.hash });
+    console.log(`Cuenta de administrador «${u}» creada desde las variables de entorno.`);
+  } catch (e) { console.error('No se pudo crear la cuenta inicial:', e.message); }
+}
+
+async function start(port) {
+  await abrirBD();
+  SECRETO = SECRETO || secreto();
+  await bootstrapFromEnv();
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, 'http://x');
+    if (url.pathname.startsWith('/api/')) {
+      try { await api(req, res, url); } catch (e) {
+        if (e instanceof ErrorUsuario) send(res, e.code, { error: e.message });
+        else if (e.usuario) send(res, 400, { error: e.message });
+        else { console.error('API', url.pathname, e.message); send(res, e instanceof SyntaxError ? 400 : 500, { error: e instanceof SyntaxError ? 'Petición no válida.' : 'Error interno del servidor. Intenta de nuevo.' }); }
+      }
+      return;
+    }
+    serveStatic(req, res, url);
+  });
+  server.on('error', (e) => {
+    if (e.code === 'EADDRINUSE') {
+      console.error(`\nEl puerto ${port} ya está ocupado: probablemente hay otra copia del servidor abierta (por ejemplo, la versión anterior) u otro programa como Live Server.`);
+      console.error('Cierra esa otra ventana o programa y vuelve a iniciar. También puedes usar otro puerto:  set PORT=8081  y luego  node server.js');
+      process.exit(1);
+    }
+    throw e;
+  });
+  return new Promise(r => server.listen(port, () => r(server)));
+}
+
+// ---------------- línea de comandos ----------------
+function askHidden(q) {
+  return new Promise((resolve) => {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout, terminal: true });
+    rl._writeToOutput = function (s) { if (s.includes(q)) rl.output.write(s); else rl.output.write('*'); };
+    rl.question(q, (a) => { rl.close(); process.stdout.write('\n'); resolve(a); });
+  });
+}
+
+async function main() {
+  const [cmd, a1, a2, a3, a4] = process.argv.slice(2);
+  const cli = ['crear-colegio', 'listar-colegios', 'crear-docente', 'listar-docentes', 'eliminar-docente'];
+  if (cli.includes(cmd)) {
+    try {
+      await abrirBD();
+      if (cmd === 'crear-colegio') {
+        if (!a1) throw new Error('Uso: node server.js crear-colegio "<Nombre del colegio>" [Municipio]');
+        const c = await db.crearColegio(validarNombre(a1), a2 || 'Cúcuta', codigoColegio());
+        console.log(`Colegio creado: id ${c.id} · ${c.nombre} (${c.municipio})\nCódigo para que los docentes se registren: ${c.codigo_docente}`);
+      } else if (cmd === 'listar-colegios') {
+        const l = await db.listarColegios();
+        if (!l.length) console.log('No hay colegios. Crea uno con: node server.js crear-colegio "<Nombre>"');
+        l.forEach(c => console.log(`${c.id}\t${c.codigo_docente}\t${c.nombre} (${c.municipio})\t${c.n_estudiantes} estudiantes · ${c.n_docentes} docentes`));
+      } else if (cmd === 'crear-docente') {
+        if (!a1) throw new Error('Uso: node server.js crear-docente <usuario> "<Nombre>" [docente|admin] [id_colegio]');
+        const rol = a3 || 'docente';
+        if (!['docente', 'admin'].includes(rol)) throw new Error('Rol no válido: use docente o admin.');
+        if (rol === 'docente' && !(await db.colegio(a4))) throw new Error('Para un docente indica el id del colegio (míralo con: node server.js listar-colegios).');
+        const pw = process.env.CF_CLAVE || await askHidden('Contraseña (mínimo 10 caracteres): ');
+        const pw2 = process.env.CF_CLAVE || await askHidden('Repite la contraseña: ');
+        if (pw !== pw2) throw new Error('Las contraseñas no coinciden.');
+        const h = hashSecreto(validarClave(pw));
+        await db.crearDocente({ usuario: validarUsuario(a1), nombre: a2 ? validarNombre(a2) : a1, rol, colegio_id: rol === 'admin' ? null : Number(a4), clave_sal: h.sal, clave_hash: h.hash });
+        console.log(`Cuenta «${a1}» creada con rol ${rol}.`);
+      } else if (cmd === 'listar-docentes') {
+        const l = await db.listarDocentes();
+        if (!l.length) console.log('No hay cuentas.');
+        l.forEach(d => console.log(`${d.usuario}\t${d.rol}\t${d.nombre}\t${d.colegio || '(todos los colegios)'}`));
+      } else if (cmd === 'eliminar-docente') {
+        await db.eliminarDocente(a1); console.log(`Cuenta «${a1}» eliminada.`);
+      }
+    } catch (e) { console.log(e.message); process.exitCode = 1; }
+    if (db) await db.cerrar();
+    return;
+  }
+  try { await start(PORT); } catch (e) {
+    console.error('\nNo se pudo abrir la base de datos:', e.message);
+    if (process.env.DATABASE_URL) console.error('Revisa la variable DATABASE_URL (cadena de conexión de Neon u otro PostgreSQL).');
+    process.exit(1);
+  }
+  const n = await db.contarDocentes();
+  console.log(`Código Frontera ${VERSION} en http://localhost:${PORT}`);
+  console.log(`Base de datos: ${db.tipo}`);
+  console.log(n ? `${n} cuenta(s) docente(s) o de administrador.` : 'Aún no hay cuentas: crea el administrador con  node server.js crear-docente admin "Administrador" admin');
+  console.log(KEY ? `Tutor de IA activo (modelo ${MODEL}).` : 'Tutor de IA inactivo: solo pistas sin conexión.');
+}
+
+if (require.main === module) main();
+module.exports = { start, abrirBD, hashSecreto, verificarSecreto, codigoColegio, bd: () => db, LEVELS };

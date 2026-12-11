@@ -1,0 +1,28 @@
+# Despliegue gratuito en Render (https://render.com) como servicio web de Node.
+# La base de datos PostgreSQL gratuita y permanente está en Neon (https://neon.tech).
+# En Render: New > Blueprint > elegir este repositorio. Render pedirá los valores marcados
+# con sync: false: DATABASE_URL (cadena de conexión de Neon) y CF_ADMIN_CLAVE.
+# El tutor de IA (ANTHROPIC_API_KEY) es opcional: se agrega después en Environment.
+# Guía completa: docs/GUIA_DESPLIEGUE.md
+services:
+  - type: web
+    name: codigo-frontera
+    runtime: node
+    plan: free
+    region: virginia
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/estado
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: CF_SECRETO
+        generateValue: true
+      - key: CF_ADMIN_USUARIO
+        value: admin
+      - key: CF_ADMIN_NOMBRE
+        value: Danny Lizka Vargas Rico
+      - key: CF_ADMIN_CLAVE
+        sync: false

@@ -93,7 +93,7 @@ El servidor crea las tablas solo al arrancar. También se pueden crear a mano co
 |---|---|
 | `DATABASE_URL` | Cadena de conexión PostgreSQL (Neon, Supabase, Render). Si falta, se usa `datos/bd.json` |
 | `CF_SECRETO` | Texto aleatorio que firma las sesiones; así no se cierran si el servidor se reinicia |
-| `CF_ADMIN_USUARIO`, `CF_ADMIN_CLAVE`, `CF_ADMIN_NOMBRE` | Crean la cuenta de administrador al arrancar, si no existe. La clave debe tener 10 caracteres o más |
+| `CF_ADMIN_USUARIO`, `CF_ADMIN_CLAVE`, `CF_ADMIN_NOMBRE` | Opcionales: crean otra cuenta de administrador al arrancar. Si no se definen y no existe ningún administrador, se crea la cuenta inicial `admin` (en el código solo está el hash de su contraseña) |
 | `ANTHROPIC_API_KEY`, `CF_MODELO` | Opcionales: tutor de IA en modo conversación |
 | `CF_CODIGO_DOCENTE` | Código que se pide para registrarse como docente (por defecto `Codigo_Frontera26`) |
 | `PORT` | Puerto (por defecto 8080) |
@@ -112,7 +112,7 @@ node server.js eliminar-docente profe.tec
 npm test                                                        # pruebas automáticas
 ```
 
-No existen cuentas por defecto. Los docentes también pueden registrarse desde el juego, en **Panel docente → Registrarme como docente**, con el código de acceso docente.
+Existe una cuenta inicial de administrador, `admin`; en el código solo está el hash de su contraseña, que se cambia en Administración → Docentes → Contraseña. Los docentes también pueden registrarse desde el juego, en **Panel docente → Registrarme como docente**, con el código de acceso docente.
 
 ## Cómo se separan los datos y los permisos
 

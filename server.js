@@ -730,9 +730,24 @@ function serveStatic(req, res, url) {
 
 // La primera cuenta de administrador se crea desde variables de entorno
 // (CF_ADMIN_USUARIO y CF_ADMIN_CLAVE; CF_ADMIN_NOMBRE es opcional), porque en la nube no hay consola.
+// Cuenta de administrador inicial del proyecto: usuario «admin». Solo se guarda el hash de la
+// contraseña (scrypt con sal), nunca el texto. Se crea si todavía no existe ningún administrador
+// y no se definieron CF_ADMIN_USUARIO y CF_ADMIN_CLAVE. La contraseña se cambia desde
+// Administración → Docentes → Contraseña.
+const ADMIN_INICIAL = { usuario: 'admin', nombre: 'Danny Lizka Vargas Rico', sal: '7aca50eeaca3dddc1fcbf7ac8dfdfe51',
+  hash: 'fb11f5f064b796ef19dd416c5e7e817a787337819de131b59ffed64d28e4722ccf785f557ef9b62f032d67fa9771cb75c49d2c585d78d88ab1da7e2255cbde47' };
 async function bootstrapFromEnv() {
   const u = process.env.CF_ADMIN_USUARIO, c = process.env.CF_ADMIN_CLAVE;
-  if (!u || !c) return;
+  if (!u || !c) {
+    if (process.env.CF_SIN_ADMIN_INICIAL === 'si') return;
+    try {
+      const hay = (await db.listarDocentes()).some(d => d.rol === 'admin');
+      if (hay || await db.docente(ADMIN_INICIAL.usuario)) return;
+      await db.crearDocente({ usuario: ADMIN_INICIAL.usuario, nombre: ADMIN_INICIAL.nombre, rol: 'admin', colegio_id: null, clave_sal: ADMIN_INICIAL.sal, clave_hash: ADMIN_INICIAL.hash });
+      console.log('Cuenta de administrador inicial «admin» creada.');
+    } catch (e) { console.error('No se pudo crear la cuenta inicial:', e.message); }
+    return;
+  }
   try {
     if (await db.docente(u)) return;
     const h = hashSecreto(validarClave(c));

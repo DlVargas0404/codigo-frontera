@@ -92,9 +92,8 @@ No hace falta crear tablas. El servidor las crea solo la primera vez que arranca
 
 1. En el Dashboard, clic en **New → Blueprint**.
 2. Elige el repositorio `codigo-frontera`.
-3. Render muestra el servicio `codigo-frontera` (plan **Free**) y pide dos valores:
+3. Render muestra el servicio `codigo-frontera` (plan **Free**) y pide un valor:
    - **DATABASE_URL:** pega la cadena de conexión de Neon del Paso 2.
-   - **CF_ADMIN_CLAVE:** la contraseña del administrador, de mínimo 10 caracteres.
 4. Clic en **Deploy Blueprint** (o **Apply**).
 
 Las demás variables ya vienen en `render.yaml`:
@@ -122,9 +121,6 @@ Las demás variables ya vienen en `render.yaml`:
 | Key | Value |
 |---|---|
 | `DATABASE_URL` | La cadena de Neon |
-| `CF_ADMIN_USUARIO` | `admin` |
-| `CF_ADMIN_CLAVE` | Tu contraseña (mínimo 10 caracteres) |
-| `CF_ADMIN_NOMBRE` | `Danny Lizka Vargas Rico` |
 | `CF_SECRETO` | Un texto largo al azar, por ejemplo 40 letras y números mezclados |
 | `NODE_VERSION` | `22` |
 
@@ -136,7 +132,7 @@ Las demás variables ya vienen en `render.yaml`:
 La primera vez tarda de 2 a 5 minutos. En la pestaña **Logs** deben aparecer estas líneas:
 
 ```
-Cuenta de administrador «admin» creada desde las variables de entorno.
+Cuenta de administrador inicial «admin» creada.
 Código Frontera 1.0.0 en http://localhost:10000
 Base de datos: PostgreSQL
 ```
@@ -155,7 +151,7 @@ Arriba aparece la dirección pública, por ejemplo `https://codigo-frontera.onre
 2. Abre `https://TU-DIRECCION.onrender.com`. Debe verse el inicio del juego.
 3. Para crear el primer colegio como administrador:
    1. Entra a **Panel docente**.
-   2. Inicia sesión con el usuario `admin` y tu contraseña.
+   2. Inicia sesión con el usuario **`admin`** y la contraseña del administrador que definiste para el proyecto (la cuenta se crea sola en el primer arranque). Puedes cambiarla en Administración → Docentes → Contraseña.
    3. Baja a **Colegios**. Los 456 colegios de Cúcuta ya están cargados. Si alguno no aparece, créalo con el formulario.
    4. Entrega a los docentes el **código de acceso docente**: `Codigo_Frontera26`. Compártelo solo con docentes.
 4. Para registrar a un docente, en otra ventana o en modo incógnito:
@@ -206,7 +202,7 @@ Cada vez que subas cambios a la rama `main` de GitHub, Render vuelve a desplegar
 | Render: `Could not read package.json` o `Cannot find module` | Los archivos están dentro de una subcarpeta en GitHub | Repite el Paso 1 subiendo el **contenido** de la carpeta |
 | Logs: `No se pudo abrir la base de datos` o `password authentication failed` | `DATABASE_URL` mal copiada | Vuelve a copiarla desde Neon → Connect. En Render: Environment → editar → **Save, rebuild and deploy** |
 | Logs: `getaddrinfo ENOTFOUND` | Falta un pedazo de la cadena de conexión | Cópiala completa, desde `postgresql://` hasta el final |
-| El admin no puede entrar | La contraseña tiene menos de 10 caracteres, o cambiaste `CF_ADMIN_CLAVE` después de crear la cuenta (la cuenta se crea una sola vez) | En Neon → **SQL Editor** ejecuta `DELETE FROM docentes WHERE usuario = 'admin';` y en Render haz **Manual Deploy → Restart service**: la cuenta se crea de nuevo con la clave actual |
+| El admin no puede entrar | Ya existía una cuenta «admin» con otra contraseña (por ejemplo, de un despliegue anterior) | En Neon → **SQL Editor** ejecuta `DELETE FROM docentes WHERE usuario = 'admin';` y en Render haz **Manual Deploy → Restart service**: la cuenta inicial se crea de nuevo |
 | La página carga muy lento | El servicio estaba dormido | Espera un minuto; es normal en el plan gratuito |
 | El panel dice «El panel no está disponible en esta publicación» | Abriste la copia de GitHub Pages | Usa la dirección `.onrender.com` |
 | Un estudiante olvidó su PIN | — | Panel docente → botón **PIN** en su fila |

@@ -32,12 +32,12 @@
     if (!E || !E.servidor) { offline('Este no es el servidor del proyecto', `La página la está sirviendo otro programa (por ejemplo Live Server, http-server o Python) en <code>${esc(location.host)}</code>. ` + HOWTO); return; }
     try {
       SES = (await apiCall('/api/sesion')).docente;
+      CF.marcarAdmin(!!(SES && SES.rol === 'admin'));
       if (!SES) { await CF.cargarColegios(); vista('panelLogin'); setTimeout(() => $('lgUser').focus(), 50); return; }
       DATA = await apiCall('/api/panel' + qs());
       vista('panelBody');
       pintar();
       cargarRanking();
-      if (SES.rol === 'admin') cargarAdmin();
     } catch (e) {
       if (e.status === 401 || e.status === 403) { SES = null; vista('panelLogin'); }
       else offline('No se pudo cargar el panel', 'Error: ' + esc(e.message) + '. Si el servidor está en Render y estuvo inactivo, espera unos 30 segundos a que despierte y actualiza.');
@@ -60,15 +60,16 @@
   $('docRegForm').onsubmit = async (e) => {
     e.preventDefault(); err('drErr');
     if (!$('drColegio').value) return err('drErr', 'Escribe el nombre del colegio y elígelo de la lista.');
+    if (!$('drCodigo').value.trim()) return err('drErr', 'Escribe el código de acceso docente.');
     if ($('drPass').value !== $('drPass2').value) return err('drErr', 'Las contraseñas no coinciden.');
     try {
       await apiCall('/api/docentes/registro', { body: { colegio_id: Number($('drColegio').value), codigo: $('drCodigo').value, nombre: $('drNombre').value, usuario: $('drUser').value, clave: $('drPass').value } });
-      $('drPass').value = $('drPass2').value = '';
+      $('drPass').value = $('drPass2').value = $('drCodigo').value = '';
       toast('Cuenta docente creada. Ya puedes ver el avance de tu colegio.');
       tab('entrar'); render();
     } catch (x) { err('drErr', x.message); }
   };
-  $('btnLogout').onclick = async () => { try { await apiCall('/api/logout', { body: {} }); } catch (e) { /* nada */ } SES = null; DATA = null; colegioSel = ''; filtro = ''; render(); };
+  $('btnLogout').onclick = async () => { try { await apiCall('/api/logout', { body: {} }); } catch (e) { /* nada */ } SES = null; DATA = null; colegioSel = ''; filtro = ''; CF.marcarAdmin(false); render(); };
   $('btnRefresh').onclick = () => render();
 
   // ---------- panel ----------
@@ -81,7 +82,7 @@
       busPanel.setItems((DATA.colegios || []).map(c => ({ id: c.id, nombre: c.nombre, detalle: c.n_estudiantes ? c.n_estudiantes + ' estudiante(s)' : '' })));
     }
     $('btnWipe').classList.toggle('hidden', SES.rol !== 'admin');
-    $('adminBox').classList.toggle('hidden', SES.rol !== 'admin');
+    $('pnIrAdmin').classList.toggle('hidden', SES.rol !== 'admin');
 
     // filtro por grado y curso (solo grados/cursos que existen en el colegio)
     const grados = [...new Set(DATA.grupos.map(g => g.grado))];
@@ -99,7 +100,7 @@
     $('kpis').innerHTML = [
       [est.length, 'estudiantes' + (filtro ? ' en el filtro' : '')],
       [done, 'retos superados'],
-      [terminaron, 'terminaron los 9 retos'],
+      [terminaron, `terminaron los ${LEVELS.length} retos`],
       [done ? fmt(tiempo / done) : '—', 'tiempo promedio por reto'],
       [done ? Math.round(sinP / done * 100) + ' %' : '—', 'superados sin pistas'],
       [pistas, 'pistas pedidas'],
@@ -180,66 +181,8 @@
     a.click();
   };
 
-  // ---------- administración ----------
-  async function cargarAdmin() {
-    try {
-      const [c, d] = await Promise.all([apiCall('/api/admin/colegios'), apiCall('/api/admin/docentes')]);
-      COLS = c.colegios;
-      pintarColegios();
-      $('docTable').innerHTML = `<table><thead><tr><th>Usuario</th><th>Nombre</th><th>Rol</th><th>Colegio</th><th></th></tr></thead><tbody>
-        ${d.docentes.map(x => `<tr><td>${esc(x.usuario)}</td><td>${esc(x.nombre)}</td><td>${x.rol === 'admin' ? 'administrador' : 'docente'}</td><td>${esc(x.colegio || 'todos')}</td>
-          <td class="acc">${x.usuario === SES.usuario ? '' : `<button class="mini danger" data-bd="${esc(x.usuario)}">✕</button>`}</td></tr>`).join('')}</tbody></table>`;
-      $('docTable').querySelectorAll('[data-bd]').forEach(b => b.onclick = async () => {
-        const ok = await pedir({ titulo: '¿Eliminar la cuenta ' + b.dataset.bd + '?', texto: 'La persona ya no podrá entrar al panel. Los datos de los estudiantes se conservan.', boton: 'Eliminar cuenta', peligro: true });
-        if (!ok) return;
-        try { await apiCall(`/api/admin/docentes/${encodeURIComponent(b.dataset.bd)}/borrar`, { body: {} }); cargarAdmin(); } catch (e) { toast(esc(e.message)); }
-      });
-    } catch (e) { $('colTable').innerHTML = `<p class="err">${esc(e.message)}</p>`; }
-  }
-  // Lista de colegios del administrador: se filtra mientras se escribe (son más de 400)
-  let COLS = [];
-  function pintarColegios() {
-    const B = window.CFBuscador;
-    const txt = $('colFiltro').value.trim();
-    let lista = COLS.map(x => Object.assign({ _n: B.norm(x.nombre + ' ' + x.codigo_docente + ' ' + x.municipio) }, x));
-    if (txt) lista = B.filtrar(lista, txt).lista;
-    else lista.sort((a, b) => (b.n_estudiantes + b.n_docentes) - (a.n_estudiantes + a.n_docentes) || a.nombre.localeCompare(b.nombre, 'es'));
-    const total = lista.length, MAXF = 40;
-    lista = lista.slice(0, MAXF);
-    $('colTable').innerHTML = !COLS.length ? '<p class="muted">Todavía no hay colegios. Crea el primero con el formulario de arriba.</p>'
-      : `<p class="muted small">${COLS.length} colegios en total${txt ? ` · ${total} coinciden` : ' · primero los que tienen estudiantes o docentes'}${total > MAXF ? ` · se muestran ${MAXF}, escribe para buscar` : ''}.</p>
-      <table><thead><tr><th>Colegio</th><th>Municipio</th><th>Código docente</th><th>Estudiantes</th><th>Docentes</th><th></th></tr></thead><tbody>
-        ${lista.map(x => `<tr><td>${esc(x.nombre)}${x.origen === 'manual' ? ' <span class="sim">agregado</span>' : ''}</td><td>${esc(x.municipio)}</td><td><code class="codigo">${esc(x.codigo_docente)}</code></td><td>${x.n_estudiantes}</td><td>${x.n_docentes}</td>
-          <td class="acc"><button class="mini" data-ver="${x.id}">Ver</button><button class="mini" data-cod="${x.id}">Nuevo código</button><button class="mini danger" data-bc="${x.id}" data-n="${esc(x.nombre)}">✕</button></td></tr>`).join('')}</tbody></table>`;
-    $('colTable').querySelectorAll('[data-ver]').forEach(b => b.onclick = () => { colegioSel = b.dataset.ver; filtro = ''; render(); window.scrollTo(0, 0); });
-    $('colTable').querySelectorAll('[data-cod]').forEach(b => b.onclick = async () => { try { await apiCall(`/api/admin/colegios/${b.dataset.cod}/codigo`, { body: {} }); cargarAdmin(); } catch (e) { toast(esc(e.message)); } });
-    $('colTable').querySelectorAll('[data-bc]').forEach(b => b.onclick = async () => {
-      const ok = await pedir({ titulo: '¿Eliminar ' + b.dataset.n + '?', texto: 'Se eliminan el colegio, sus cuentas docentes y todos sus estudiantes con su avance. No se puede deshacer.', boton: 'Eliminar colegio', peligro: true });
-      if (!ok) return;
-      try { await apiCall(`/api/admin/colegios/${b.dataset.bc}/borrar`, { body: {} }); if (String(colegioSel) === b.dataset.bc) colegioSel = ''; await CF.cargarColegios(); render(); } catch (e) { toast(esc(e.message)); }
-    });
-  }
-  $('colFiltro').oninput = pintarColegios;
-  // Al escribir un colegio nuevo, avisa si ya hay uno parecido en la lista
-  $('colNombre').oninput = () => {
-    const t = $('colNombre').value.trim();
-    const clave = t.replace(/\b(colegio|instituto|instituci[oó]n|educativa|escuela|centro|educativo|de|del|la|el|los|las)\b/gi, ' ').trim();
-    const p = clave.length >= 3 ? window.CFBuscador.filtrar(COLS.map(x => Object.assign({ _n: window.CFBuscador.norm(x.nombre) }, x)), clave).lista.slice(0, 3) : [];
-    $('colSimilar').classList.toggle('hidden', !p.length);
-    $('colSimilar').innerHTML = p.length ? 'Ya existen colegios parecidos: ' + p.map(x => '<b>' + esc(x.nombre) + '</b>').join(' · ') + '. Revisa que no lo estés repitiendo.' : '';
-  };
-
-  $('colForm').onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const r = await apiCall('/api/admin/colegios', { body: { nombre: $('colNombre').value, municipio: $('colMunicipio').value } });
-      $('colNombre').value = ''; $('colSimilar').classList.add('hidden');
-      toast(`Colegio creado. Código para sus docentes: <b>${esc(r.colegio.codigo_docente)}</b>`, 7000);
-      colegioSel = String(r.colegio.id); filtro = '';
-      await CF.cargarColegios();
-      render();
-    } catch (x) { toast(esc(x.message)); }
-  };
-
-  window.CFPanel = { render };
+  $('lnkAdmin').onclick = (e) => { e.preventDefault(); CF.show('scrAdmin'); };
+  // El administrador puede abrir el panel de un colegio desde la sección Administración
+  function verColegio(id) { colegioSel = String(id); filtro = ''; CF.show('scrPanel'); }
+  window.CFPanel = { render, verColegio };
 })();

@@ -273,3 +273,34 @@ button.danger-btn { background: var(--coral); border-color: var(--coral); color:
 .combo-list li.combo-info { cursor: default; color: var(--muted); font-size: 12px; background: none; }
 .combo-panel { min-width: 300px; }
 .filtro { width: 100%; margin: 4px 0 8px; }
+
+/* explicación, datos y lecciones */
+details.aprende { background: rgba(43,179,163,.08); border: 1px solid rgba(43,179,163,.35); border-radius: 10px; padding: 8px 12px; margin: 10px 0; }
+details.aprende summary { cursor: pointer; font-weight: 700; color: var(--teal); }
+details.aprende p { margin: 8px 0; }
+.aprende pre, .datos pre, .leccion pre { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font: 13px var(--mono); white-space: pre-wrap; margin: 6px 0; }
+.datos { background: rgba(242,183,5,.06); border: 1px solid rgba(242,183,5,.3); border-radius: 10px; padding: 8px 12px; margin: 10px 0; }
+.datos > div { margin-top: 6px; }
+p.req { color: var(--amber); font-size: 13px; margin: 8px 0; }
+dialog.leccion { max-width: 640px; max-height: 85vh; overflow-y: auto; }
+dialog.leccion h4 { margin: 16px 0 4px; color: var(--amber); }
+dialog.leccion p { margin: 4px 0; line-height: 1.5; }
+.rsec .mini.lecc { margin-left: 10px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+/* administración */
+.filtros { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; padding: 12px 14px; }
+.filtros .combo-panel { flex: 1 1 320px; }
+.filtros input.corto { width: 130px; }
+.filtros #admBuscar { flex: 1 1 220px; }
+.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+.kpi small { display: block; color: var(--muted); font-size: 11px; margin-top: 2px; }
+.admgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.abar { position: relative; background: var(--bg); border-radius: 6px; height: 24px; margin: 5px 0; overflow: hidden; min-width: 140px; }
+.abar > div { position: absolute; inset: 0 auto 0 0; background: rgba(242,183,5,.35); border-radius: 6px; }
+.abar > span { position: relative; padding: 0 8px; line-height: 24px; font-size: 12px; white-space: nowrap; }
+table.adm td small { display: block; color: var(--muted); font-size: 11px; }
+table.adm tr.clic { cursor: pointer; }
+table.adm tr.clic:hover td { background: rgba(242,183,5,.07); }
+#dlgEditar { max-width: 560px; }
+#dlgEditar .grid2 { margin: 10px 0; }
+@media (max-width: 980px) { .admgrid { grid-template-columns: 1fr; } }

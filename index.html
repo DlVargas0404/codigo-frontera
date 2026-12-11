@@ -17,6 +17,7 @@
       <button class="ghost" id="navMap">Ruta</button>
       <button class="ghost" id="navRank">Clasificación</button>
       <button class="ghost" id="navPanel">Panel docente</button>
+      <button class="ghost hidden" id="navAdmin">Administración</button>
     </nav>
   </header>
 
@@ -155,6 +156,7 @@ else:
           </div>
           <p id="lvStory" class="muted"></p>
           <p id="lvGoal" class="goal"></p>
+          <div id="lvAprende"></div>
           <ul class="stars" id="lvStars"></ul>
         </div>
         <div class="card stage">
@@ -241,9 +243,9 @@ else:
         <button class="primary" type="submit">Entrar al panel</button>
       </form>
       <form id="docRegForm" class="hidden" autocomplete="off">
-        <p class="muted small">Elige tu colegio y escribe el <b>código del colegio</b> que te entregó el administrador de la plataforma. Así solo los docentes de cada colegio ven los datos de sus estudiantes.</p>
+        <p class="muted small">Para crear una cuenta docente necesitas el <b>código de acceso docente</b> que te entregó la coordinación del proyecto. Así los estudiantes no pueden registrarse como docentes. Cada docente solo ve los datos de su colegio.</p>
         <label>Colegio<input type="hidden" id="drColegio"><div class="combo" data-for="drColegio" data-placeholder="Escribe el nombre del colegio…"></div></label>
-        <label>Código del colegio<input id="drCodigo" required maxlength="12" placeholder="CF-XXXXXX" autocomplete="off"></label>
+        <label>Código de acceso docente<input id="drCodigo" type="password" required maxlength="64" autocomplete="off"></label>
         <label>Nombre completo<input id="drNombre" required maxlength="120" autocomplete="name"></label>
         <label>Usuario<input id="drUser" required maxlength="32" placeholder="ej.: profe.tecnologia" autocomplete="username"></label>
         <label>Contraseña (mínimo 10 caracteres)<input id="drPass" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
@@ -281,26 +283,73 @@ else:
           <button class="ghost danger hidden" id="btnWipe">Borrar todos los estudiantes de este colegio</button>
         </div>
       </div>
-      <div id="adminBox" class="hidden">
+      <p id="pnIrAdmin" class="muted small hidden">Para ver y modificar todos los docentes y estudiantes, y las estadísticas generales, usa la sección <a href="#" id="lnkAdmin">Administración</a>.</p>
+    </div>
+  </section>
+
+  <!-- ADMINISTRACIÓN (solo la cuenta de administrador) -->
+  <section id="scrAdmin" class="screen hidden">
+    <div id="admNoAuth" class="narrow card hidden">
+      <p class="kicker">Administración</p>
+      <h2>Solo para el administrador</h2>
+      <p class="muted">Esta sección solo la puede abrir la cuenta de administrador. Inicia sesión desde el <a href="#" id="admIrPanel">Panel docente</a>.</p>
+    </div>
+    <div id="admBody" class="hidden">
+      <div class="maphead">
+        <div>
+          <p class="kicker">Administración</p>
+          <h2>Control general de la plataforma</h2>
+          <p class="muted small" id="admUser"></p>
+        </div>
+        <div class="seg" id="admTabs">
+          <button data-t="stats" class="on">Estadísticas</button>
+          <button data-t="est">Estudiantes</button>
+          <button data-t="doc">Docentes</button>
+          <button data-t="col">Colegios</button>
+        </div>
+      </div>
+
+      <div class="card filtros" id="admFiltros">
+        <div class="combo combo-panel" id="admColBox" data-for="admColegio" data-placeholder="Todos los colegios (escribe para filtrar)"></div>
+        <input type="hidden" id="admColegio">
+        <select id="admGrado" title="Grado"><option value="">Todos los grados</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select>
+        <input id="admGrupo" maxlength="2" placeholder="Grupo (A, 01…)" title="Grupo" class="corto">
+        <input id="admBuscar" placeholder="Buscar seudónimo o nombre…" class="hidden">
+        <label class="chk"><input type="checkbox" id="admSim"> Incluir simulados</label>
+        <button class="ghost" id="admLimpiar">Limpiar filtros</button>
+        <button class="ghost" id="admCsv">Exportar CSV</button>
+      </div>
+
+      <div id="admStats"></div>
+      <div id="admEst" class="hidden"></div>
+      <div id="admDoc" class="hidden"></div>
+      <div id="admCol" class="hidden">
         <div class="card">
           <h3>Colegios</h3>
-          <p class="muted small">Los colegios de Cúcuta ya vienen cargados. Entrega a cada docente el código de su colegio para que se registre. Si un código se filtra, genera uno nuevo: las cuentas ya creadas siguen funcionando. Usa el formulario solo para agregar un colegio que no esté en la lista.</p>
+          <p class="muted small">Los colegios de Cúcuta ya vienen cargados. Usa el formulario solo para agregar un colegio que no esté en la lista. Eliminar un colegio borra también sus docentes y estudiantes.</p>
           <form id="colForm" class="inline">
             <input id="colNombre" required maxlength="120" placeholder="Nombre del colegio">
             <input id="colMunicipio" maxlength="80" value="Cúcuta" placeholder="Municipio">
             <button class="primary" type="submit">Crear colegio</button>
           </form>
           <p id="colSimilar" class="muted small hidden"></p>
-          <input id="colFiltro" class="filtro" placeholder="Buscar en la lista de colegios (nombre o código)…" autocomplete="off">
           <div id="colTable" class="tablewrap"></div>
-        </div>
-        <div class="card">
-          <h3>Cuentas docentes</h3>
-          <div id="docTable" class="tablewrap"></div>
         </div>
       </div>
     </div>
   </section>
+
+  <dialog id="dlgEditar">
+    <form method="dialog" id="edForm">
+      <h3 id="edTitulo"></h3>
+      <div id="edCampos" class="grid2"></div>
+      <p id="edErr" class="err hidden"></p>
+      <div class="row end">
+        <button value="no" class="ghost" type="submit" formnovalidate>Cancelar</button>
+        <button value="si" class="primary" type="submit">Guardar cambios</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="dlg">
     <form method="dialog" id="dlgForm">
@@ -311,6 +360,14 @@ else:
         <button value="no" class="ghost" type="submit" formnovalidate>Cancelar</button>
         <button value="si" class="primary" id="dlgOk" type="submit">Aceptar</button>
       </div>
+    </form>
+  </dialog>
+  <dialog id="dlgLeccion" class="leccion">
+    <form method="dialog">
+      <p class="kicker">Mini-lección</p>
+      <h3 id="lecTitulo"></h3>
+      <div id="lecCuerpo"></div>
+      <div class="row end"><button class="primary" type="submit">¡Entendido, a programar!</button></div>
     </form>
   </dialog>
   <div id="toast" class="toast hidden"></div>
@@ -324,5 +381,6 @@ else:
   <script src="js/tutor.js"></script>
   <script src="js/app.js"></script>
   <script src="js/panel.js"></script>
+  <script src="js/admin.js"></script>
 </body>
 </html>

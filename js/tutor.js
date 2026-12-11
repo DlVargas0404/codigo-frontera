@@ -32,6 +32,11 @@
       return { tipo: 'error', msgs, line: e.line };
     }
     const f = r.final;
+    if (f.missing === 0 && f.x === f.goal.x && f.y === f.goal.y && r.salidaOk === false) {
+      msgs.push(`El dron llegó${where}, pero lo que imprimió el programa no es lo esperado.`);
+      msgs.push('Se esperaba: ' + (r.salidaEsperada || []).join(' / ') + '. Tu programa imprimió: ' + (r.output.length ? r.output.join(' / ') : '(nada)') + '.');
+      return { tipo: 'salida', msgs };
+    }
     if (f.missing > 0) {
       msgs.push(`El programa terminó${where}, pero quedan ${f.missing} batería(s) sin recoger.`);
       msgs.push(tech ? 'Comprueba con hay_bateria() en cada casilla antes de llamar a recoger().' : 'El dron debe estar encima de la batería y usar «recoger».');

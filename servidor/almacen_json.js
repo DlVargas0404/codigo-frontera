@@ -102,7 +102,15 @@ function crear(dir) {
     },
     async actualizarEstudiante(id, campos) {
       const e = D.estudiantes.find(x => x.id === id); if (!e) return;
-      ['ruta', 'puntaje_ubicacion', 'pin_sal', 'pin_hash'].forEach(k => { if (k in campos) e[k] = campos[k]; });
+      const col = 'colegio_id' in campos ? campos.colegio_id : e.colegio_id, s = 'seudonimo' in campos ? campos.seudonimo : e.seudonimo;
+      if (D.estudiantes.some(x => x.id !== id && x.colegio_id === col && x.seudonimo.toLowerCase() === s.toLowerCase())) throw Object.assign(new Error('Ese seudónimo ya está en uso en ese colegio.'), { usuario: true });
+      ['ruta', 'puntaje_ubicacion', 'pin_sal', 'pin_hash', 'seudonimo', 'colegio_id', 'grado', 'grupo', 'banda_edad'].forEach(k => { if (k in campos) e[k] = campos[k]; });
+      guardar();
+    },
+    async borrarProgreso(id) { borrarProgresoDe([id]); guardar(); },
+    async actualizarDocente(id, campos) {
+      const d = D.docentes.find(x => x.id === id); if (!d) return;
+      ['nombre', 'colegio_id', 'clave_sal', 'clave_hash'].forEach(k => { if (k in campos) d[k] = campos[k]; });
       guardar();
     },
     async eliminarEstudiante(id) { borrarProgresoDe([id]); D.estudiantes = D.estudiantes.filter(e => e.id !== id); guardar(); },
@@ -128,9 +136,9 @@ function crear(dir) {
 
     // ---------- consultas del panel y clasificación ----------
     async estudiantesConProgreso(colegioId, f) {
-      return D.estudiantes.filter(e => e.colegio_id === colegioId && cumple(e, f))
+      return D.estudiantes.filter(e => (colegioId == null || e.colegio_id === Number(colegioId)) && cumple(e, f))
         .sort((a, b) => a.grado - b.grado || a.grupo.localeCompare(b.grupo) || a.seudonimo.localeCompare(b.seudonimo))
-        .map(e => ({ id: e.id, seudonimo: e.seudonimo, grado: e.grado, grupo: e.grupo, banda_edad: e.banda_edad, ruta: e.ruta, simulado: e.simulado, creado: e.creado, retos: progresoDe(e.id) }));
+        .map(e => ({ id: e.id, colegio_id: e.colegio_id, seudonimo: e.seudonimo, grado: e.grado, grupo: e.grupo, banda_edad: e.banda_edad, ruta: e.ruta, simulado: e.simulado, creado: e.creado, retos: progresoDe(e.id) }));
     },
     async gruposDe(colegioId) {
       const m = new Map();

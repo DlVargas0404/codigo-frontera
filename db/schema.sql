@@ -4,8 +4,8 @@
 --   psql "$DATABASE_URL" -f db/schema.sql
 -- =====================================================================
 
--- Colegios participantes. El código docente se entrega a los docentes
--- para que puedan registrarse en su colegio.
+-- Colegios participantes. (codigo_docente es interno: ya no se usa para registrarse;
+-- el registro docente pide un solo código de acceso, CF_CODIGO_DOCENTE.)
 CREATE TABLE IF NOT EXISTS colegios (
   id              SERIAL PRIMARY KEY,
   nombre          VARCHAR(120) NOT NULL,

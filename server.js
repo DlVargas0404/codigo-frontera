@@ -5,14 +5,15 @@
  *  - Base de datos: PostgreSQL si existe la variable DATABASE_URL (Neon, Supabase, Render…);
  *    si no, un archivo local datos/bd.json (útil para usarlo sin internet en el colegio).
  *  - Estudiantes: seudónimo + colegio + grado/grupo + PIN. Nunca nombres, documentos ni correos.
- *  - Docentes: se registran con el código de su colegio y solo ven los datos de ese colegio.
- *  - Administrador: crea colegios, entrega los códigos y ve todos los colegios.
+ *  - Docentes: se registran eligiendo su colegio y escribiendo el código de acceso docente;
+ *    solo ven los datos de ese colegio.
+ *  - Administrador: ve todos los colegios y puede agregar los que falten.
  *  - Los retos se verifican en el servidor: el avance, el tiempo y el puntaje no se pueden
  *    inventar desde el navegador.
  *
  * Uso:
  *   node server.js                                         inicia el juego (http://localhost:8080)
- *   node server.js crear-colegio "<Nombre>" [Municipio]    crea un colegio y muestra su código docente
+ *   node server.js crear-colegio "<Nombre>" [Municipio]    agrega un colegio que no esté en el catálogo
  *   node server.js listar-colegios
  *   node server.js crear-docente <usuario> "<Nombre>" [docente|admin] [id_colegio]
  *   node server.js listar-docentes
@@ -41,6 +42,9 @@ const MODEL = process.env.CF_MODELO || 'claude-haiku-5-5';
 const ROOT = __dirname;
 const DATA_DIR = process.env.CF_DATOS || path.join(ROOT, 'datos');
 const HORAS_DOCENTE = 4;
+// Código que se pide para registrarse como docente (evita que estudiantes creen cuentas docentes).
+// Se puede cambiar con la variable de entorno CF_CODIGO_DOCENTE.
+const CODIGO_DOCENTE = process.env.CF_CODIGO_DOCENTE || 'Codigo_Frontera26';
 const HORAS_ESTUDIANTE = 8;
 const TOPE_LATIDO = 30;      // segundos máximos que se suman entre dos latidos del cronómetro
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
@@ -59,7 +63,7 @@ async function abrirBD() {
   if (process.env.CF_SIN_CATALOGO !== 'si') {
     const cat = JSON.parse(fs.readFileSync(path.join(ROOT, 'db', 'colegios_cucuta.json'), 'utf8'));
     const n = await db.sembrarColegios(cat.colegios, cat.municipio, codigoColegio);
-    if (n) console.log(`Catálogo: ${n} colegios de ${cat.municipio} cargados (cada uno con su código docente).`);
+    if (n) console.log(`Catálogo: ${n} colegios de ${cat.municipio} cargados.`);
   }
   return db;
 }
@@ -271,6 +275,7 @@ function evaluarPrograma(nivel, b) {
   let ok = false;
   try { ok = nivel.maps.every(m => global.CFInterpreter.run(code, m).success); }
   catch (e) { if (!(e instanceof global.CFInterpreter.CFError)) throw e; ok = false; }
+  if (ok && nivel.requisito && !nivel.requisito.check(code)) ok = false;
   return { ok, size, code };
 }
 
@@ -305,6 +310,71 @@ async function crearSimulados(colegioId) {
     if (pend) await db.guardarProgreso(e.id, pend.id, filaProgreso({ intentos: 2 + Math.floor(Math.random() * 4), pistas: Math.floor(Math.random() * 3), tiempo_seg: 60 + Math.floor(Math.random() * 200) }));
   }
   return n;
+}
+
+// ---------------- estadísticas generales (administrador) ----------------
+function resumenEstudiante(e) {
+  let hechos = 0, puntos = 0, tiempo = 0, pistas = 0, intentos = 0, sinPistas = 0, nivelMax = -1;
+  Object.entries(e.retos).forEach(([id, p]) => {
+    pistas += Number(p.pistas) || 0; intentos += Number(p.intentos) || 0;
+    if (p.completado) {
+      hechos++; puntos += Number(p.puntaje) || 0; tiempo += Number(p.tiempo_completado_seg) || 0; if (p.sin_pistas) sinPistas++;
+      const l = LEVELS.find(x => x.id === id); if (l && l.nivel > nivelMax) nivelMax = l.nivel;
+    }
+  });
+  return { hechos, puntos, tiempo, pistas, intentos, sinPistas, nivelMax, termino: hechos >= LEVELS.length };
+}
+function agregar(grupo) {
+  const n = grupo.length, r = grupo.map(x => x._r);
+  const sum = (k) => r.reduce((a, x) => a + x[k], 0);
+  const hechos = sum('hechos');
+  return {
+    estudiantes: n,
+    activos: r.filter(x => x.intentos > 0).length,
+    retos_superados: hechos,
+    retos_promedio: n ? Math.round(hechos / n * 10) / 10 : 0,
+    terminaron: r.filter(x => x.termino).length,
+    pct_terminaron: n ? Math.round(r.filter(x => x.termino).length / n * 100) : 0,
+    puntaje_promedio: n ? Math.round(sum('puntos') / n) : 0,
+    tiempo_promedio_reto: hechos ? Math.round(sum('tiempo') / hechos) : null,
+    pistas_promedio: n ? Math.round(sum('pistas') / n * 10) / 10 : 0,
+    pct_sin_pistas: hechos ? Math.round(sum('sinPistas') / hechos * 100) : null
+  };
+}
+async function estadisticas(url) {
+  const colegioId = Number(url.searchParams.get('colegio')) || null;
+  const f = filtroDe(url);
+  const conSim = url.searchParams.get('simulados') === '1';
+  const colegios = await db.listarColegios();
+  const nombreCol = new Map(colegios.map(c => [c.id, c.nombre]));
+  let est = (await db.estudiantesConProgreso(colegioId, f)).filter(e => conSim || !e.simulado);
+  est.forEach(e => { e._r = resumenEstudiante(e); });
+  const docentes = (await db.listarDocentes()).filter(d => d.rol === 'docente' && (!colegioId || d.colegio_id === colegioId));
+  const total = Object.assign(agregar(est), {
+    colegios_con_estudiantes: new Set(est.map(e => e.colegio_id)).size,
+    docentes: docentes.length,
+    rutas: { exploradora: est.filter(e => e.ruta === 'exploradora').length, directa: est.filter(e => e.ruta === 'directa').length, sin_prueba: est.filter(e => !e.ruta).length },
+    edades: { menor: est.filter(e => e.banda_edad === 'menor').length, mayor: est.filter(e => e.banda_edad !== 'menor').length }
+  });
+  const agrupar = (clave) => { const m = new Map(); est.forEach(e => { const k = clave(e); if (!m.has(k)) m.set(k, []); m.get(k).push(e); }); return m; };
+  const porColegio = [...agrupar(e => e.colegio_id)].map(([id, g]) => Object.assign({ colegio_id: id, colegio: nombreCol.get(id) || '?', docentes: docentes.filter(d => d.colegio_id === id).length }, agregar(g)))
+    .sort((a, b) => b.estudiantes - a.estudiantes || a.colegio.localeCompare(b.colegio, 'es'));
+  const porGrado = [...agrupar(e => e.grado)].map(([g, l]) => Object.assign({ grado: g }, agregar(l))).sort((a, b) => a.grado - b.grado);
+  const porCurso = colegioId ? [...agrupar(e => R.etiquetaGrado(e.grado, e.grupo))].map(([c, l]) => Object.assign({ curso: c, grado: l[0].grado, grupo: l[0].grupo }, agregar(l))).sort((a, b) => a.grado - b.grado || a.grupo.localeCompare(b.grupo)) : [];
+  const porReto = LEVELS.map(l => {
+    const filas = est.map(e => e.retos[l.id]).filter(Boolean);
+    const sup = filas.filter(p => p.completado);
+    return {
+      reto: l.id, titulo: l.titulo, nivel: l.nivel, concepto: l.concepto,
+      intentaron: filas.length, superaron: sup.length,
+      pct_superaron: est.length ? Math.round(sup.length / est.length * 100) : 0,
+      tiempo_promedio: sup.length ? Math.round(sup.reduce((a, p) => a + (Number(p.tiempo_completado_seg) || 0), 0) / sup.length) : null,
+      intentos_promedio: filas.length ? Math.round(filas.reduce((a, p) => a + (Number(p.intentos) || 0), 0) / filas.length * 10) / 10 : 0,
+      pistas_promedio: filas.length ? Math.round(filas.reduce((a, p) => a + (Number(p.pistas) || 0), 0) / filas.length * 10) / 10 : 0
+    };
+  });
+  const niveles = [...new Set(LEVELS.map(l => l.nivel))].map(n => ({ nivel: n, estudiantes: est.filter(e => e._r.nivelMax === n).length }));
+  return { filtro: Object.assign({ colegio: colegioId, simulados: conSim }, f), total, por_colegio: porColegio, por_grado: porGrado, por_curso: porCurso, por_reto: porReto, nivel_alcanzado: niveles, generado: new Date().toISOString() };
 }
 
 // ---------------- clasificación ----------------
@@ -506,7 +576,8 @@ async function api(req, res, url) {
     if (limited('regdoc:' + IP, 10, 3600e3)) fallo('Demasiados intentos de registro. Espera una hora.', 429);
     const b = await body(req, 2000);
     const col = await db.colegio(b.colegio_id); if (!col) fallo('Elige tu colegio de la lista.');
-    if (String(b.codigo || '').trim().toUpperCase() !== col.codigo_docente) fallo('El código del colegio no es correcto. Pídelo al administrador de la plataforma.', 403);
+    const cod = Buffer.from(String(b.codigo || '').trim()), esp = Buffer.from(CODIGO_DOCENTE);
+    if (cod.length !== esp.length || !crypto.timingSafeEqual(cod, esp)) fallo('El código de acceso docente no es correcto.', 403);
     const h = hashSecreto(validarClave(b.clave));
     const d = await db.crearDocente({ usuario: validarUsuario(b.usuario), nombre: validarNombre(b.nombre), rol: 'docente', colegio_id: col.id, clave_sal: h.sal, clave_hash: h.hash });
     return send(res, 200, docenteVista(d), { 'Set-Cookie': cookie(req, 'cf_doc', firmar({ t: 'd', id: d.id, exp: Date.now() + HORAS_DOCENTE * 3600e3 }), HORAS_DOCENTE * 3600) });
@@ -571,21 +642,67 @@ async function api(req, res, url) {
   if (p.startsWith('/api/admin/')) {
     const d = await exigirDocente(req);
     if (d.rol !== 'admin') fallo('Solo el administrador puede gestionar colegios y cuentas.', 403);
-    if (p === '/api/admin/colegios' && m === 'GET') return send(res, 200, { colegios: await db.listarColegios() });
+    if (p === '/api/admin/colegios' && m === 'GET') return send(res, 200, { colegios: (await db.listarColegios()).map(c => ({ id: c.id, nombre: c.nombre, municipio: c.municipio, origen: c.origen, n_estudiantes: Number(c.n_estudiantes), n_docentes: Number(c.n_docentes) })) });
     if (p === '/api/admin/colegios' && m === 'POST') {
       const b = await body(req, 1000);
       const nombre = validarNombre(b.nombre);
       const municipio = String(b.municipio || 'Cúcuta').trim().slice(0, 80) || 'Cúcuta';
       return send(res, 200, { colegio: await db.crearColegio(nombre, municipio, codigoColegio()) });
     }
-    mr = /^\/api\/admin\/colegios\/(\d+)\/(codigo|borrar)$/.exec(p);
+    mr = /^\/api\/admin\/colegios\/(\d+)\/(borrar)$/.exec(p);
     if (mr && m === 'POST') {
       const col = await db.colegio(Number(mr[1])); if (!col) fallo('Colegio no encontrado.', 404);
-      if (mr[2] === 'codigo') return send(res, 200, { colegio: await db.cambiarCodigo(col.id, codigoColegio()) });
       await db.eliminarColegio(col.id);
       return send(res, 200, { ok: true });
     }
-    if (p === '/api/admin/docentes' && m === 'GET') return send(res, 200, { docentes: await db.listarDocentes() });
+    if (p === '/api/admin/docentes' && m === 'GET') {
+      const est = await db.estudiantesConProgreso(null, {});
+      return send(res, 200, { docentes: (await db.listarDocentes()).map(x => Object.assign(x, { estudiantes_colegio: x.colegio_id ? est.filter(e => e.colegio_id === x.colegio_id && !e.simulado).length : null })) });
+    }
+    if (p === '/api/admin/estadisticas' && m === 'GET') return send(res, 200, await estadisticas(url));
+    if (p === '/api/admin/estudiantes' && m === 'GET') {
+      const colegioId = Number(url.searchParams.get('colegio')) || null;
+      const qn = String(url.searchParams.get('q') || '').trim().toLowerCase();
+      const colegios = new Map((await db.listarColegios()).map(c => [c.id, c.nombre]));
+      let est = await db.estudiantesConProgreso(colegioId, filtroDe(url));
+      if (url.searchParams.get('simulados') !== '1') est = est.filter(e => !e.simulado);
+      if (qn) est = est.filter(e => e.seudonimo.toLowerCase().includes(qn));
+      const total = est.length;
+      return send(res, 200, { total, estudiantes: est.slice(0, 2000).map(e => {
+        const r = resumenEstudiante(e);
+        return { id: e.id, seudonimo: e.seudonimo, colegio_id: e.colegio_id, colegio: colegios.get(e.colegio_id) || '?', grado: e.grado, grupo: e.grupo,
+          curso: R.etiquetaGrado(e.grado, e.grupo), edad: e.banda_edad, ruta: e.ruta, simulado: !!e.simulado, creado: e.creado,
+          retos: r.hechos, puntaje: r.puntos, tiempo: r.tiempo, pistas: r.pistas, intentos: r.intentos };
+      }) });
+    }
+    mr = /^\/api\/admin\/estudiantes\/(\d+)\/(editar|reiniciar)$/.exec(p);
+    if (mr && m === 'POST') {
+      const e = await db.estudiante(Number(mr[1])); if (!e) fallo('Estudiante no encontrado.', 404);
+      if (mr[2] === 'reiniciar') { await db.borrarProgreso(e.id); await db.actualizarEstudiante(e.id, { ruta: null, puntaje_ubicacion: null }); relojes.delete(e.id); return send(res, 200, { ok: true }); }
+      const b = await body(req, 1000);
+      const campos = {};
+      if (b.seudonimo !== undefined) campos.seudonimo = validarSeudonimo(b.seudonimo);
+      if (b.colegio_id !== undefined) { const c = await db.colegio(b.colegio_id); if (!c) fallo('Colegio no encontrado.'); campos.colegio_id = c.id; }
+      if (b.grado !== undefined || b.grupo !== undefined) Object.assign(campos, validarGrado(b.grado !== undefined ? b.grado : e.grado, b.grupo !== undefined ? b.grupo : e.grupo));
+      if (b.edad !== undefined) campos.banda_edad = b.edad === 'menor' ? 'menor' : 'mayor';
+      if (b.ruta !== undefined) { if (!['exploradora', 'directa', null, ''].includes(b.ruta)) fallo('Ruta no válida.'); campos.ruta = b.ruta || null; }
+      await db.actualizarEstudiante(e.id, campos);
+      return send(res, 200, { ok: true });
+    }
+    mr = /^\/api\/admin\/docentes\/([a-z0-9._-]{3,32})\/(editar|clave)$/.exec(p);
+    if (mr && m === 'POST') {
+      const doc = await db.docente(mr[1]); if (!doc) fallo('Cuenta no encontrada.', 404);
+      const b = await body(req, 1000);
+      if (mr[2] === 'clave') { const h = hashSecreto(validarClave(b.clave)); await db.actualizarDocente(doc.id, { clave_sal: h.sal, clave_hash: h.hash }); return send(res, 200, { ok: true }); }
+      const campos = {};
+      if (b.nombre !== undefined) campos.nombre = validarNombre(b.nombre);
+      if (b.colegio_id !== undefined) {
+        if (doc.rol === 'admin') fallo('La cuenta de administrador no pertenece a un colegio.');
+        const c = await db.colegio(b.colegio_id); if (!c) fallo('Colegio no encontrado.'); campos.colegio_id = c.id;
+      }
+      await db.actualizarDocente(doc.id, campos);
+      return send(res, 200, { ok: true });
+    }
     mr = /^\/api\/admin\/docentes\/([a-z0-9._-]{3,32})\/borrar$/.exec(p);
     if (mr && m === 'POST') {
       if (mr[1] === d.usuario) fallo('No puedes eliminar tu propia cuenta.');
@@ -669,11 +786,11 @@ async function main() {
       if (cmd === 'crear-colegio') {
         if (!a1) throw new Error('Uso: node server.js crear-colegio "<Nombre del colegio>" [Municipio]');
         const c = await db.crearColegio(validarNombre(a1), a2 || 'Cúcuta', codigoColegio());
-        console.log(`Colegio creado: id ${c.id} · ${c.nombre} (${c.municipio})\nCódigo para que los docentes se registren: ${c.codigo_docente}`);
+        console.log(`Colegio creado: id ${c.id} · ${c.nombre} (${c.municipio})`);
       } else if (cmd === 'listar-colegios') {
         const l = await db.listarColegios();
         if (!l.length) console.log('No hay colegios. Crea uno con: node server.js crear-colegio "<Nombre>"');
-        l.forEach(c => console.log(`${c.id}\t${c.codigo_docente}\t${c.nombre} (${c.municipio})\t${c.n_estudiantes} estudiantes · ${c.n_docentes} docentes`));
+        l.forEach(c => console.log(`${c.id}\t${c.nombre} (${c.municipio})\t${c.n_estudiantes} estudiantes · ${c.n_docentes} docentes`));
       } else if (cmd === 'crear-docente') {
         if (!a1) throw new Error('Uso: node server.js crear-docente <usuario> "<Nombre>" [docente|admin] [id_colegio]');
         const rol = a3 || 'docente';

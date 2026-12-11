@@ -106,17 +106,18 @@
   };
 
   // ---------------- pantallas ----------------
-  const screens = ['scrHome', 'scrPlace', 'scrMap', 'scrPlay', 'scrRank', 'scrPanel'];
+  const screens = ['scrHome', 'scrPlace', 'scrMap', 'scrPlay', 'scrRank', 'scrPanel', 'scrAdmin'];
   function show(id) {
     if (id !== 'scrPlay') relojDetener();
     screens.forEach(s => $(s).classList.toggle('hidden', s !== id));
     if (renderer) renderer.stop();
     $('toast').classList.add('hidden');
-    ['navMap', 'navRank', 'navPanel'].forEach(n => $(n).classList.remove('on'));
+    ['navMap', 'navRank', 'navPanel', 'navAdmin'].forEach(n => $(n).classList.remove('on'));
     if (id === 'scrHome') renderHome();
     if (id === 'scrMap') { $('navMap').classList.add('on'); renderRuta(); }
     if (id === 'scrRank') { $('navRank').classList.add('on'); renderRank(); }
     if (id === 'scrPanel') { $('navPanel').classList.add('on'); if (window.CFPanel) window.CFPanel.render(); }
+    if (id === 'scrAdmin') { $('navAdmin').classList.add('on'); if (window.CFAdmin) window.CFAdmin.render(); }
     window.scrollTo(0, 0);
     updateWho();
   }
@@ -137,6 +138,9 @@
     show('scrRank');
   };
   $('navPanel').onclick = () => show('scrPanel');
+  $('navAdmin').onclick = () => show('scrAdmin');
+  // El botón «Administración» solo aparece con la sesión del administrador
+  CF.marcarAdmin = (esAdmin) => { $('navAdmin').classList.toggle('hidden', !esAdmin); };
 
   // ---------------- inicio: entrar, registrarse o practicar ----------------
   // Buscadores de colegio (se escribe el nombre y la lista se va reduciendo)
@@ -261,10 +265,13 @@
       <div><b>${miles(PERFIL.puntaje_total)}</b><span>puntos</span></div>
       <div><b>${hechos.length ? fmt(tTot / hechos.length) : '—'}</b><span>tiempo promedio</span></div>`;
     const cont = $('route'); cont.innerHTML = '';
-    const titulos = { 0: 'Nivel 0 · Pensamiento algorítmico con bloques', 1: 'Nivel 1 · Primeros pasos en código escrito' };
     let i = 0;
-    [0, 1].forEach(n => {
-      const h = document.createElement('h3'); h.className = 'rsec'; h.textContent = titulos[n]; cont.appendChild(h);
+    const niveles = [...new Set(LEVELS.map(l => l.nivel))].sort((x, y) => x - y);
+    niveles.forEach(n => {
+      const h = document.createElement('h3'); h.className = 'rsec';
+      h.innerHTML = esc((window.CF_NIVELES[n] || {}).titulo || 'Nivel ' + n) + (window.CF_LECCIONES[n] ? ` <button class="mini lecc" data-n="${n}">📘 Lección</button>` : '');
+      cont.appendChild(h);
+      const bl = h.querySelector('.lecc'); if (bl) bl.onclick = () => mostrarLeccion(n);
       LEVELS.filter(l => l.nivel === n).forEach(l => {
         const r = PERFIL.retos[l.id];
         const done = r && r.completado, open = ab.has(l.id), next = sig && sig.id === l.id;
@@ -289,14 +296,16 @@
         cont.appendChild(node); i++;
       });
     });
-    const h = document.createElement('h3'); h.className = 'rsec'; h.textContent = 'Próximos niveles (en desarrollo)'; cont.appendChild(h);
-    window.CF_LOCKED.forEach(l => {
-      const node = document.createElement('div');
-      node.className = 'rnode st-future';
-      node.style.setProperty('--x', String(Math.round(8 + 30 * (1 + Math.sin(i * 1.1)) / 2 * 1.6)));
-      node.innerHTML = `<span class="rdot">🔒</span><div class="rinfo"><span class="id">Nivel ${l.nivel}</span><b>${esc(l.titulo)}</b><span class="place">${esc(l.lugar)}</span><span class="muted small">${esc(l.texto)}</span></div>`;
-      cont.appendChild(node); i++;
-    });
+    if (window.CF_LOCKED.length) {
+      const h = document.createElement('h3'); h.className = 'rsec'; h.textContent = 'Próximos niveles (en desarrollo)'; cont.appendChild(h);
+      window.CF_LOCKED.forEach(l => {
+        const node = document.createElement('div');
+        node.className = 'rnode st-future';
+        node.style.setProperty('--x', String(Math.round(8 + 30 * (1 + Math.sin(i * 1.1)) / 2 * 1.6)));
+        node.innerHTML = `<span class="rdot">🔒</span><div class="rinfo"><span class="id">Nivel ${l.nivel}</span><b>${esc(l.titulo)}</b><span class="place">${esc(l.lugar)}</span><span class="muted small">${esc(l.texto)}</span></div>`;
+        cont.appendChild(node); i++;
+      });
+    }
     requestAnimationFrame(dibujarCamino);
   }
   // Línea del camino entre los retos (continua donde ya pasó, punteada donde falta)
@@ -405,6 +414,7 @@
     $('lvTitle').textContent = l.titulo;
     $('lvStory').textContent = l.historia;
     $('lvGoal').textContent = l.objetivo + (l.maps.length > 1 ? ' Se prueba en ' + l.maps.length + ' mapas.' : '');
+    pintarAprende(l);
     renderStars();
     const tabs = $('mapTabs'); tabs.innerHTML = '';
     if (l.maps.length > 1) l.maps.forEach((m, i) => { const b = document.createElement('button'); b.textContent = 'Mapa ' + (i + 1); b.onclick = () => selectMap(i); tabs.appendChild(b); });
@@ -429,8 +439,46 @@
     updateHintBtn();
     $('console').classList.add('hidden');
     relojIniciar(l);
+    if (window.CF_LECCIONES[l.nivel] && leccionPendiente(l.nivel)) setTimeout(() => mostrarLeccion(l.nivel), 250);
   }
   $('btnBack').onclick = () => show('scrMap');
+
+  // Valores de los datos del reto escritos como en Python
+  function dato(v) {
+    if (typeof v === 'string') return '"' + v + '"';
+    if (Array.isArray(v)) return '[' + v.map(dato).join(', ') + ']';
+    if (v && typeof v === 'object') return '{' + Object.entries(v).map(([k, x]) => '"' + k + '": ' + dato(x)).join(', ') + '}';
+    return String(v);
+  }
+  // Explicación del concepto, datos de cada mapa y condición obligatoria
+  function pintarAprende(l) {
+    let h = '';
+    if (l.explicacion) h += `<details class="aprende" ${PERFIL && (PERFIL.retos[l.id] || {}).intentos ? '' : 'open'}><summary>📘 Lo nuevo en este reto</summary><p>${esc(l.explicacion)}</p>${l.ejemplo ? `<p class="muted small">Ejemplo (con otros datos):</p><pre>${esc(l.ejemplo)}</pre>` : ''}${window.CF_LECCIONES[l.nivel] ? `<button class="mini" id="btnLeccion">Ver la lección completa del nivel ${l.nivel}</button>` : ''}</details>`;
+    const conDatos = l.maps.filter(m => m.datos || m.salida);
+    if (conDatos.length) {
+      h += '<div class="datos"><b>Datos del reto</b>' + l.maps.map((m, k) => {
+        const lineas = Object.entries(m.datos || {}).map(([n, v]) => `${n} = ${dato(v)}`);
+        if (m.salida) lineas.push('# debe imprimir: ' + m.salida.join(' / '));
+        return `<div><span class="muted small">${l.maps.length > 1 ? 'Mapa ' + (k + 1) : 'Mapa'}</span><pre>${esc(lineas.join('\n'))}</pre></div>`;
+      }).join('') + '<p class="muted small">Estas variables ya existen cuando empieza tu programa. Usa sus nombres, no los números: cada mapa trae datos distintos.</p></div>';
+    }
+    if (l.requisito) h += `<p class="req">✔ Obligatorio: ${esc(l.requisito.texto)}</p>`;
+    $('lvAprende').innerHTML = h;
+    const b = document.getElementById('btnLeccion'); if (b) b.onclick = () => mostrarLeccion(l.nivel);
+  }
+  // Mini-lección del nivel (se muestra sola la primera vez)
+  function mostrarLeccion(n) {
+    const L = window.CF_LECCIONES[n]; if (!L) return;
+    $('lecTitulo').textContent = L.titulo;
+    $('lecCuerpo').innerHTML = L.partes.map(p => `<h4>${esc(p.t)}</h4><p>${esc(p.x)}</p>${p.c ? `<pre>${esc(p.c)}</pre>` : ''}`).join('');
+    $('dlgLeccion').showModal();
+  }
+  CF.mostrarLeccion = mostrarLeccion;
+  function leccionPendiente(n) {
+    const k = 'cf_lecc_' + (MODO === 'servidor' && PERFIL ? PERFIL.estudiante.id : 'local') + '_' + n;
+    try { if (localStorage.getItem(k)) return false; localStorage.setItem(k, '1'); } catch (e) { /* nada */ }
+    return true;
+  }
 
   function selectMap(i) {
     mapIdx = i;
@@ -520,7 +568,9 @@
     let results = null, errLocal = null;
     try { results = cur.maps.map(m => CFInterpreter.run(code, m)); }
     catch (err) { if (err instanceof CFInterpreter.CFError) errLocal = err; else throw err; }
-    const okLocal = !!results && results.every(x => x.success);
+    const mapasOk = !!results && results.every(x => x.success);
+    const reqOk = !cur.requisito || cur.requisito.check(code);
+    const okLocal = mapasOk && reqOk;
     // El servidor verifica el mismo programa mientras se ve la animación
     const reto = cur;
     const verif = B.intento(reto.id, isBlocks ? { bloques: editor.program } : { codigo: code }, { ok: okLocal, size, code }).catch(e => ({ error: e }));
@@ -548,12 +598,19 @@
     }
     running = false; $('btnRun').textContent = '▶ Ejecutar';
     if (isBlocks) editor.render(); else updateGutter();
-    const out = results.flatMap(r => r.output);
+    const out = results.flatMap((r, k) => (results.length > 1 && r.output.length ? [`— mapa ${k + 1} —`] : []).concat(r.output));
     $('console').classList.toggle('hidden', out.length === 0);
-    $('console').textContent = out.length ? 'Salida de print():\n' + out.slice(0, 50).join('\n') : '';
+    $('console').textContent = out.length ? 'Salida de print():\n' + out.slice(0, 60).join('\n') : '';
 
     const v = await verif;
     if (cur !== reto) return;
+    if (mapasOk && !reqOk) {
+      lastError = 'Falta cumplir: ' + cur.requisito.texto;
+      say('¡El dron llegó! Pero este reto tiene una condición obligatoria: ' + cur.requisito.texto + '.', 'err');
+      say('La idea es practicar el concepto nuevo; mira la sección «Lo nuevo en este reto» y la pista 1.', 'info');
+      aplicarResultado(reto, v, false);
+      return;
+    }
     if (!okLocal) {
       const d = CFTutor.diagnose(cur, results, { ruta: PERFIL.estudiante.ruta });
       lastError = d.msgs.join(' ');
@@ -705,7 +762,7 @@
     else $('verLabel').textContent = 'v1.0 · modo práctica';
     iaOn = !!(ESTADO && ESTADO.ia);
     if (MODO === 'servidor') {
-      try { const ses = await apiCall('/api/sesion'); PERFIL = ses.estudiante ? await apiCall('/api/yo') : null; } catch (e) { PERFIL = null; }
+      try { const ses = await apiCall('/api/sesion'); CF.marcarAdmin(!!(ses.docente && ses.docente.rol === 'admin')); PERFIL = ses.estudiante ? await apiCall('/api/yo') : null; } catch (e) { PERFIL = null; }
       await cargarColegios();
     } else {
       const p = Local.cargar();

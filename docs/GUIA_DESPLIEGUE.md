@@ -156,11 +156,11 @@ Arriba aparece la dirección pública, por ejemplo `https://codigo-frontera.onre
 3. Para crear el primer colegio como administrador:
    1. Entra a **Panel docente**.
    2. Inicia sesión con el usuario `admin` y tu contraseña.
-   3. Baja a **Colegios**. Los 456 colegios de Cúcuta ya están cargados: escribe parte del nombre en el buscador de la lista para encontrar el tuyo.
-   4. Copia su **código docente** (por ejemplo `CF-7K3P9Q`) y entrégaselo solo a los docentes de ese colegio. Si un colegio no aparece, créalo con el formulario de arriba.
+   3. Baja a **Colegios**. Los 456 colegios de Cúcuta ya están cargados. Si alguno no aparece, créalo con el formulario.
+   4. Entrega a los docentes el **código de acceso docente**: `Codigo_Frontera26`. Compártelo solo con docentes.
 4. Para registrar a un docente, en otra ventana o en modo incógnito:
    1. Entra a **Panel docente → Registrarme como docente**.
-   2. Escribe parte del nombre del colegio, elígelo de la lista y escribe el código, su nombre, un usuario y una contraseña.
+   2. Escribe parte del nombre del colegio, elígelo de la lista y escribe el código de acceso docente, su nombre, un usuario y una contraseña.
    3. El docente solo verá los estudiantes de su colegio.
 5. Para registrar a un estudiante:
    1. En el inicio, elige **Soy nuevo**.
@@ -170,6 +170,14 @@ Arriba aparece la dirección pública, por ejemplo `https://codigo-frontera.onre
 
 ---
 
+### La sección de Administración
+
+Con la cuenta `admin` aparece arriba el botón **Administración** (nadie más lo ve). Ahí puedes:
+- ver estadísticas generales y filtrarlas por colegio, grado y curso;
+- buscar, editar, reiniciar o eliminar estudiantes de cualquier colegio, y cambiarles el PIN;
+- corregir los datos de los docentes, cambiarles la contraseña o eliminarlos;
+- agregar o eliminar colegios.
+
 ## Paso 5 · El día de la presentación
 
 - **Despierta el servidor antes.** En el plan gratuito, Render apaga el servicio tras 15 minutos sin visitas, y la primera visita tarda alrededor de un minuto en cargar. Abre la página 5 minutos antes y déjala abierta.
@@ -178,6 +186,12 @@ Arriba aparece la dirección pública, por ejemplo `https://codigo-frontera.onre
 - **Plan C, solo jugar.** Abre `index.html` con doble clic. Es el modo práctica: tiene todos los retos, pero no hay registro, clasificación ni panel.
 
 ---
+
+## Cambiar el código de acceso docente (opcional)
+
+Si el repositorio de GitHub es **público**, cualquiera puede leer el código por defecto en `server.js`. Hay dos formas de protegerlo:
+- hacer el repositorio **privado** (Render funciona igual);
+- en Render → **Environment**, agregar `CF_CODIGO_DOCENTE` con un código nuevo. Las cuentas docentes ya creadas siguen funcionando.
 
 ## Actualizar el proyecto
 
@@ -196,7 +210,7 @@ Cada vez que subas cambios a la rama `main` de GitHub, Render vuelve a desplegar
 | La página carga muy lento | El servicio estaba dormido | Espera un minuto; es normal en el plan gratuito |
 | El panel dice «El panel no está disponible en esta publicación» | Abriste la copia de GitHub Pages | Usa la dirección `.onrender.com` |
 | Un estudiante olvidó su PIN | — | Panel docente → botón **PIN** en su fila |
-| El docente dice «El código del colegio no es correcto» | Código mal escrito o regenerado | El admin lo ve en Panel → Colegios |
+| «El código de acceso docente no es correcto» | Se escribió distinto (distingue mayúsculas) | Debe ser exactamente `Codigo_Frontera26`, o el valor de `CF_CODIGO_DOCENTE` si lo cambiaste en Render |
 
 ---
 

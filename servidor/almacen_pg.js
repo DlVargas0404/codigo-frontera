@@ -107,10 +107,19 @@ function crear(url) {
       } catch (err) { if (err.code === '23505') throw Object.assign(new Error('Ese seudónimo ya está en uso en tu colegio. Elige otro.'), { usuario: true }); throw err; }
     },
     async actualizarEstudiante(id, campos) {
-      const permitidos = ['ruta', 'puntaje_ubicacion', 'pin_sal', 'pin_hash'];
+      const permitidos = ['ruta', 'puntaje_ubicacion', 'pin_sal', 'pin_hash', 'seudonimo', 'colegio_id', 'grado', 'grupo', 'banda_edad'];
       const ks = Object.keys(campos).filter(k => permitidos.includes(k));
       if (!ks.length) return;
-      await q(`UPDATE estudiantes SET ${ks.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...ks.map(k => campos[k])]);
+      try {
+        await q(`UPDATE estudiantes SET ${ks.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...ks.map(k => campos[k])]);
+      } catch (e) { if (e.code === '23505') throw Object.assign(new Error('Ese seudónimo ya está en uso en ese colegio.'), { usuario: true }); throw e; }
+    },
+    borrarProgreso: (id) => q('DELETE FROM progreso WHERE estudiante_id = $1', [id]),
+    async actualizarDocente(id, campos) {
+      const permitidos = ['nombre', 'colegio_id', 'clave_sal', 'clave_hash'];
+      const ks = Object.keys(campos).filter(k => permitidos.includes(k));
+      if (!ks.length) return;
+      await q(`UPDATE docentes SET ${ks.map((k, i) => `${k} = $${i + 2}`).join(', ')} WHERE id = $1`, [id, ...ks.map(k => campos[k])]);
     },
     eliminarEstudiante: (id) => q('DELETE FROM estudiantes WHERE id = $1', [id]),
     eliminarEstudiantes: (colegioId, soloSimulados) => q(`DELETE FROM estudiantes WHERE colegio_id = $1 ${soloSimulados ? 'AND simulado' : ''}`, [colegioId]),
@@ -136,10 +145,11 @@ function crear(url) {
     },
 
     // ---------- consultas del panel y clasificación ----------
+    // colegioId null = todos los colegios (vista del administrador)
     async estudiantesConProgreso(colegioId, f) {
-      const params = [colegioId];
-      const est = await all(`SELECT e.id, e.seudonimo, e.grado, e.grupo, e.banda_edad, e.ruta, e.simulado, e.creado
-                             FROM estudiantes e WHERE e.colegio_id = $1 ${filtroSQL(f, params, 'e')}
+      const params = [colegioId == null ? null : Number(colegioId)];
+      const est = await all(`SELECT e.id, e.colegio_id, e.seudonimo, e.grado, e.grupo, e.banda_edad, e.ruta, e.simulado, e.creado
+                             FROM estudiantes e WHERE ($1::int IS NULL OR e.colegio_id = $1) ${filtroSQL(f, params, 'e')}
                              ORDER BY e.grado, e.grupo, lower(e.seudonimo)`, params);
       if (!est.length) return [];
       const prog = await all('SELECT * FROM progreso WHERE estudiante_id = ANY($1)', [est.map(e => e.id)]);

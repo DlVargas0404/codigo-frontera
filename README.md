@@ -69,6 +69,14 @@ Detalle de cada componente:
   - Desde el nivel 2, cada mapa trae datos distintos, así el programa debe usar las variables y no números fijos. Algunos retos además revisan lo que imprime el programa o piden usar el concepto del reto (por ejemplo, recursión).
 - **Modo práctica sin servidor:** al abrir `index.html` con doble clic se puede jugar; el avance queda en el navegador.
 
+## Aspecto visual
+
+- **Tema «Ciudad 3D de noche».** El mapa se dibuja en 3D isométrico con estilo ilustrado (`js/game.js`): edificios con ventanas encendidas, árboles, jardines, río y un dron caricatura con faro, cuyos ojos miran hacia donde va.
+  - Donde un edificio taparía la calle, se dibuja un jardín bajo para que la ruta siempre se vea.
+  - Los colores del mapa están en `window.CF_ISO`, al inicio de `js/game.js`.
+- **Interfaz.** Usa la letra Fredoka, incluida en `fonts/` (licencia SIL OFL), y bordes con relieve.
+- **Brillo al pasar el cursor.** Botones, pestañas, nodos de la ruta, bloques, campos, listas y enlaces se iluminan al pasar el cursor, y el botón principal late suavemente. Con el teclado (Tab) se ve el mismo brillo. Se desactiva si el sistema pide reducir el movimiento.
+
 ## Cómo ejecutarlo en un computador
 
 Requiere [Node.js 18 o superior](https://nodejs.org).
@@ -166,13 +174,14 @@ DATABASE_URL=postgres://... CF_PRUEBA_LIMPIAR_PG=si node tests/test_servidor.js 
 
 ```
 index.html               pantallas: inicio y acceso, ubicación, ruta, reto, clasificación, panel
-css/styles.css           estilos
+css/styles.css           estilos (tema «Ciudad 3D de noche» y brillo al pasar el cursor)
+fonts/                   letra Fredoka (woff2) y su licencia
 js/levels.js             banco de retos y pistas
 js/interpreter.js        intérprete de Python seguro con errores en español
 js/blocks.js             editor de bloques y traducción a Python
 js/buscador.js           buscador de colegios (filtra mientras se escribe)
 js/reglas.js             reglas compartidas: desbloqueo de la ruta, puntaje, formato de grados
-js/game.js               dibujo del mapa y animación del dron
+js/game.js               mapa en 3D isométrico y animación del dron (colores en CF_ISO)
 js/tutor.js              diagnóstico de errores y conexión con el tutor de IA
 js/app.js                estudiante: acceso, ruta, cronómetro, ejecución, clasificación
 js/panel.js              panel docente y administración

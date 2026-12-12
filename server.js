@@ -47,7 +47,7 @@ const HORAS_DOCENTE = 4;
 const CODIGO_DOCENTE = process.env.CF_CODIGO_DOCENTE || 'Codigo_Frontera26';
 const HORAS_ESTUDIANTE = 8;
 const TOPE_LATIDO = 30;      // segundos máximos que se suman entre dos latidos del cronómetro
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
 let db = null; // almacenamiento elegido al iniciar
 function elegirAlmacen() {

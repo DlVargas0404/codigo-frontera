@@ -717,39 +717,21 @@
   }
   [...$('rkAlcance').children].forEach(b => b.onclick = () => { rkAlcance = b.dataset.a; renderRank(); });
 
-  // ---------------- canvas decorativo del inicio ----------------
+  // ---------------- mapa decorativo del inicio (ciudad en 3D) ----------------
   (function hero() {
-    const cv = $('heroCanvas'); const g = cv.getContext('2d');
-    const N = 9; let t = 0;
-    const grid = ['~~~~~~~~~', '#.......#', '#.##.##.#', '#.#...#.#', '#...#...#', '#.#.#.#.#', '#.......#', '##.###.##', '#########'];
-    const path = [[1, 1], [2, 1], [3, 1], [4, 1], [4, 2], [4, 3], [5, 3], [6, 3], [7, 3], [7, 4], [7, 5], [7, 6], [6, 6], [5, 6], [4, 6], [3, 6], [2, 6], [1, 6], [1, 5], [1, 4], [1, 3], [1, 2]];
-    function frame() {
-      if ($('scrHome').classList.contains('hidden')) { requestAnimationFrame(frame); return; }
-      const s = cv.getBoundingClientRect().width; const dpr = devicePixelRatio || 1;
-      if (!s) { requestAnimationFrame(frame); return; }
-      if (cv.width !== Math.round(s * dpr)) { cv.width = cv.height = Math.round(s * dpr); }
-      g.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const T2 = s / N; t += 0.012;
-      g.fillStyle = '#0E151C'; g.fillRect(0, 0, s, s);
-      for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-        const c = grid[y][x];
-        g.fillStyle = c === '#' ? '#2A3744' : c === '~' ? '#14506B' : '#18242F';
-        g.fillRect(x * T2 + 1, y * T2 + 1, T2 - 2, T2 - 2);
-        if (c === '#' && (x * 7 + y * 3) % 4 === 0) { g.fillStyle = 'rgba(242,183,5,' + (0.15 + 0.15 * Math.sin(t * 3 + x + y)) + ')'; g.fillRect(x * T2 + T2 * .3, y * T2 + T2 * .4, T2 * .16, T2 * .16); }
-      }
-      const k = (t * 2) % path.length, i = Math.floor(k), f = k - i;
-      const a = path[i], b = path[(i + 1) % path.length];
-      const px = (a[0] + (b[0] - a[0]) * f) * T2 + T2 / 2, py = (a[1] + (b[1] - a[1]) * f) * T2 + T2 / 2;
-      g.strokeStyle = 'rgba(242,183,5,.35)'; g.lineWidth = 4; g.beginPath();
-      for (let j = 0; j <= i; j++) { const p = path[j]; j ? g.lineTo(p[0] * T2 + T2 / 2, p[1] * T2 + T2 / 2) : g.moveTo(p[0] * T2 + T2 / 2, p[1] * T2 + T2 / 2); }
-      g.lineTo(px, py); g.stroke();
-      g.fillStyle = '#E8EEF2'; g.beginPath(); g.arc(px, py, T2 * .16, 0, Math.PI * 2); g.fill();
-      g.fillStyle = '#F2B705'; g.beginPath(); g.arc(px, py, T2 * .06, 0, Math.PI * 2); g.fill();
-      g.font = `${Math.round(T2 * .28)}px ui-monospace, monospace`; g.fillStyle = 'rgba(185,227,220,.75)';
-      ['while not en_meta():', '    if camino_libre():', '        avanzar()', '    else:', '        girar_derecha()'].forEach((l, j) => g.fillText(l, T2 * .4, s - T2 * (1.9 - j * .34)));
-      requestAnimationFrame(frame);
+    const cv = $('heroCanvas');
+    const r = new CFRenderer(cv);
+    r.setMap({ dir: 0, grid: ['###########', '#S...######', '####.######', '###B..###M#', '####.####.#', '####...B..#', '###########'] });
+    window.addEventListener('resize', () => r.resize());
+    // el dron recorre la ciudad una y otra vez
+    const prog = 'avanzar(3)\ngirar_derecha()\navanzar(2)\ngirar_izquierda()\navanzar()\n';
+    const mapa = { dir: 0, grid: ['###########', '#S...######', '####.######', '###B..###M#', '####.####.#', '####...B..#', '###########'] };
+    async function vuelta() {
+      if ($('scrHome').classList.contains('hidden')) { setTimeout(vuelta, 1500); return; }
+      try { const res = CFInterpreter.run(prog, mapa); await r.play(res.frames, 520); } catch (e) { /* solo decorativo */ }
+      setTimeout(() => { r.setMap(mapa); vuelta(); }, 1800);
     }
-    frame();
+    setTimeout(vuelta, 1200);
   })();
 
   // ---------------- arranque ----------------

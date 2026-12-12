@@ -10,8 +10,8 @@ const path = require('path');
 function crear(dir) {
   const FILE = path.join(dir, 'bd.json');
   let D;
-  const vacio = () => ({ seq: { colegios: 0, docentes: 0, estudiantes: 0 }, colegios: [], docentes: [], estudiantes: [], progreso: {}, retos: [] });
-  function cargar() { try { D = Object.assign(vacio(), JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch (e) { D = vacio(); } }
+  const vacio = () => ({ seq: { colegios: 0, docentes: 0, estudiantes: 0, salones: 0 }, colegios: [], docentes: [], estudiantes: [], salones: [], progreso: {}, retos: [] });
+  function cargar() { try { D = Object.assign(vacio(), JSON.parse(fs.readFileSync(FILE, 'utf8'))); } catch (e) { D = vacio(); } D.seq.salones = D.seq.salones || 0; }
   function guardar() {
     fs.mkdirSync(dir, { recursive: true });
     const tmp = FILE + '.tmp';
@@ -22,6 +22,10 @@ function crear(dir) {
   const copia = (o) => o ? JSON.parse(JSON.stringify(o)) : null;
   const clave = (e, r) => e + ':' + r;
   const cumple = (e, f) => (!f || !f.grado || e.grado === Number(f.grado)) && (!f || !f.grupo || e.grupo === String(f.grupo));
+
+  // estudiantes reales (no simulados) de un salón
+  const enSalon = (s) => D.estudiantes.filter(e => e.colegio_id === s.colegio_id && e.grado === s.grado && e.grupo === s.grupo && !e.simulado).length;
+  const salonLleno = (s) => Object.assign(new Error(`El salón ${s.grado}-${s.grupo} ya tiene sus ${s.cupo} estudiantes registrados. Si eres parte de ese salón, pídele a tu docente que revise el cupo.`), { usuario: true, estado: 409 });
 
   function progresoDe(id) {
     const out = {};
@@ -73,6 +77,7 @@ function crear(dir) {
       borrarProgresoDe(ids);
       D.estudiantes = D.estudiantes.filter(e => e.colegio_id !== id);
       D.docentes = D.docentes.filter(d => d.colegio_id !== id);
+      D.salones = D.salones.filter(s => s.colegio_id !== id);
       D.colegios = D.colegios.filter(c => c.id !== id);
       guardar();
     },
@@ -89,7 +94,39 @@ function crear(dir) {
       return D.docentes.map(d => ({ id: d.id, usuario: d.usuario, nombre: d.nombre, rol: d.rol, colegio_id: d.colegio_id, creado: d.creado,
         colegio: (D.colegios.find(c => c.id === d.colegio_id) || {}).nombre || null }));
     },
-    async eliminarDocente(usuario) { D.docentes = D.docentes.filter(d => d.usuario !== String(usuario).toLowerCase()); guardar(); },
+    async eliminarDocente(usuario) {
+      const d = D.docentes.find(x => x.usuario === String(usuario).toLowerCase());
+      if (d) D.salones.forEach(s => { if (s.docente_id === d.id) s.docente_id = null; });
+      D.docentes = D.docentes.filter(x => x !== d); guardar();
+    },
+
+    // ---------- salones (código de registro y cupo) ----------
+    async listarSalones(colegioId) {
+      return D.salones.filter(s => colegioId == null || s.colegio_id === Number(colegioId)).map(s => Object.assign(copia(s), {
+        registrados: enSalon(s), docente: (D.docentes.find(d => d.id === s.docente_id) || {}).nombre || null
+      })).sort((a, b) => a.grado - b.grado || a.grupo.localeCompare(b.grupo));
+    },
+    async salon(id) { const s = D.salones.find(x => x.id === Number(id)); return s ? Object.assign(copia(s), { registrados: enSalon(s) }) : null; },
+    async salonPorCodigo(codigo) { const s = D.salones.find(x => x.codigo === codigo); return s ? Object.assign(copia(s), { registrados: enSalon(s) }) : null; },
+    async crearSalon(s) {
+      if (D.salones.some(x => x.colegio_id === s.colegio_id && x.grado === s.grado && x.grupo === s.grupo)) throw Object.assign(new Error(`El salón ${s.grado}-${s.grupo} ya existe en este colegio.`), { usuario: true });
+      if (D.salones.some(x => x.codigo === s.codigo)) throw Object.assign(new Error('Intenta de nuevo.'), { usuario: true });
+      const n = Object.assign({ id: ++D.seq.salones, creado: ahora() }, s);
+      D.salones.push(n); guardar(); return copia(n);
+    },
+    async actualizarSalon(id, campos) {
+      const s = D.salones.find(x => x.id === id); if (!s) return null;
+      ['cupo', 'codigo'].forEach(k => { if (k in campos) s[k] = campos[k]; });
+      guardar(); return copia(s);
+    },
+    async eliminarSalon(id) { D.salones = D.salones.filter(s => s.id !== id); guardar(); },
+    // Revisa el cupo y crea la cuenta en un solo paso (Node atiende una petición a la vez sobre este archivo)
+    async crearEstudianteEnSalon(salonId, e) {
+      const s = D.salones.find(x => x.id === salonId);
+      if (!s) throw Object.assign(new Error('Ese código de salón ya no existe. Pídele el código nuevo a tu docente.'), { usuario: true });
+      if (enSalon(s) >= s.cupo) throw salonLleno(s);
+      return this.crearEstudiante(Object.assign({}, e, { colegio_id: s.colegio_id, grado: s.grado, grupo: s.grupo }));
+    },
     async contarDocentes() { return D.docentes.length; },
 
     // ---------- estudiantes ----------

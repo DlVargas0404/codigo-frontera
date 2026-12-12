@@ -34,7 +34,7 @@ require('./js/blocks.js');
 require('./js/reglas.js');
 const LEVELS = global.CF_LEVELS;
 const R = global.CFReglas;
-const VERSION = '1.0.0';
+const VERSION = '1.5.0';
 
 const PORT = Number(process.env.PORT) || 8080;
 const KEY = process.env.ANTHROPIC_API_KEY || '';
@@ -83,6 +83,17 @@ function codigoColegio() {
   for (let i = 0; i < 6; i++) s += A[b[i] % A.length];
   return s;
 }
+
+// Código de registro de un salón: grado y grupo + 6 caracteres al azar, p. ej. 6A-K7M2QX.
+// Se guarda sin guion; al escribirlo no importan las mayúsculas, los espacios ni el guion.
+const LETRAS_CODIGO = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function codigoSalon(grado, grupo) {
+  let s = String(grado) + grupo; const b = crypto.randomBytes(6);
+  for (let i = 0; i < 6; i++) s += LETRAS_CODIGO[b[i] % LETRAS_CODIGO.length];
+  return s;
+}
+const normalizarCodigoSalon = (c) => String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+const mostrarCodigo = (c) => c.slice(0, -6) + '-' + c.slice(-6);
 
 // ---------------- sesiones firmadas (sobreviven a reinicios del servidor) ----------------
 function secreto() {
@@ -197,6 +208,41 @@ function validarGrado(g, grupo) {
   if (!gr) fallo('El grupo debe ser un número (01, 02…) o una letra (A, B…).');
   return { grado, grupo: gr };
 }
+function validarCupo(n) {
+  n = Number(n);
+  if (!Number.isInteger(n) || n < 1 || n > 60) fallo('El número de estudiantes del salón debe estar entre 1 y 60.');
+  return n;
+}
+// Lista de salones que envía el docente al registrarse: [{ grado, grupo, cupo }]
+function validarSalones(lista) {
+  if (lista == null) return [];
+  if (!Array.isArray(lista) || lista.length > 15) fallo('Puedes crear hasta 15 salones a la vez.');
+  const vistos = new Set();
+  return lista.map(x => {
+    const g = validarGrado(x && x.grado, x && x.grupo);
+    const k = g.grado + '-' + g.grupo;
+    if (vistos.has(k)) fallo(`Escribiste dos veces el salón ${k}.`);
+    vistos.add(k);
+    return Object.assign(g, { cupo: validarCupo(x.cupo) });
+  });
+}
+async function nuevoSalon(colegioId, docenteId, x) {
+  for (let i = 0; ; i++) {
+    try { return await db.crearSalon({ colegio_id: colegioId, docente_id: docenteId, grado: x.grado, grupo: x.grupo, cupo: x.cupo, codigo: codigoSalon(x.grado, x.grupo) }); }
+    catch (e) { if (i < 4 && e.message === 'Intenta de nuevo.') continue; throw e; }
+  }
+}
+const vistaSalon = (s, d) => ({ id: s.id, curso: R.etiquetaGrado(s.grado, s.grupo), grado: s.grado, grupo: s.grupo, codigo: mostrarCodigo(s.codigo),
+  cupo: s.cupo, registrados: Number(s.registrados || 0), docente: s.docente || null,
+  editable: !d || d.rol === 'admin' || s.docente_id == null || s.docente_id === d.id });
+// El docente puede cambiar los salones que creó (o los que quedaron sin docente); el administrador, todos
+async function salonEditable(d, id) {
+  const s = await db.salon(id);
+  if (!s || (d.rol !== 'admin' && s.colegio_id !== d.colegio_id)) fallo('Salón no encontrado en tu colegio.', 404);
+  if (d.rol !== 'admin' && s.docente_id != null && s.docente_id !== d.id) fallo('Solo el docente que creó este salón (o el administrador) puede cambiarlo.', 403);
+  return s;
+}
+
 function filtroDe(url) {
   const f = {};
   const g = Number(url.searchParams.get('grado'));
@@ -445,16 +491,33 @@ async function api(req, res, url) {
     return send(res, 200, { docente: d ? docenteVista(d) : null, estudiante: e ? { seudonimo: e.seudonimo } : null });
   }
 
+  // El estudiante escribe el código de su salón y ve a qué colegio y curso pertenece antes de registrarse
+  let mr = /^\/api\/salones\/([A-Za-z0-9-]{4,16})$/.exec(p);
+  if (mr && m === 'GET') {
+    if (limited('salon:' + IP, 60, 15 * 60e3)) fallo('Demasiadas consultas. Espera unos minutos.', 429);
+    const s = await db.salonPorCodigo(normalizarCodigoSalon(mr[1]));
+    if (!s) fallo('No existe un salón con ese código. Revisa que esté bien escrito.', 404);
+    const col = await db.colegio(s.colegio_id);
+    const libres = Math.max(0, s.cupo - Number(s.registrados));
+    return send(res, 200, { curso: R.etiquetaGrado(s.grado, s.grupo), colegio: { id: col.id, nombre: col.nombre }, cupos_libres: libres, lleno: libres === 0 });
+  }
+
   // ----- estudiantes -----
   if (p === '/api/estudiantes/registro' && m === 'POST') {
     if (limited('reg:' + IP, 80, 3600e3)) fallo('Demasiados registros desde esta red. Espera un momento.', 429);
     const b = await body(req, 2000);
-    const col = await db.colegio(b.colegio_id); if (!col) fallo('Elige tu colegio de la lista.');
+    const codigo = normalizarCodigoSalon(b.codigo_salon);
+    if (!codigo) fallo('Escribe el código de tu salón. Te lo entrega tu docente.');
     const seudonimo = validarSeudonimo(b.seudonimo);
-    const { grado, grupo } = validarGrado(b.grado, b.grupo);
     const pin = validarPin(b.pin);
+    const salon = await db.salonPorCodigo(codigo);
+    if (!salon) {
+      if (limited('salonmal:' + IP, 20, 15 * 60e3)) fallo('Demasiados códigos equivocados. Espera 15 minutos.', 429);
+      fallo('No existe un salón con ese código. Revisa que esté bien escrito o pídeselo de nuevo a tu docente.', 404);
+    }
     const h = hashSecreto(pin);
-    const e = await db.crearEstudiante({ colegio_id: col.id, seudonimo, grado, grupo, banda_edad: b.edad === 'menor' ? 'menor' : 'mayor', pin_sal: h.sal, pin_hash: h.hash });
+    // el colegio, el grado y el grupo salen del salón; el cupo se revisa al crear la cuenta
+    const e = await db.crearEstudianteEnSalon(salon.id, { seudonimo, banda_edad: b.edad === 'menor' ? 'menor' : 'mayor', pin_sal: h.sal, pin_hash: h.hash });
     return send(res, 200, await perfilEstudiante(e), { 'Set-Cookie': cookie(req, 'cf_est', firmar({ t: 'e', id: e.id, exp: Date.now() + HORAS_ESTUDIANTE * 3600e3 }), HORAS_ESTUDIANTE * 3600) });
   }
   if (p === '/api/estudiantes/login' && m === 'POST') {
@@ -483,7 +546,7 @@ async function api(req, res, url) {
     }
     return send(res, 200, await perfilEstudiante(await db.estudiante(e.id)));
   }
-  let mr = /^\/api\/retos\/(\d-\d{1,2})\/(reloj|intento|pista)$/.exec(p);
+  mr = /^\/api\/retos\/(\d-\d{1,2})\/(reloj|intento|pista)$/.exec(p);
   if (mr && m === 'POST') {
     const e = await exigirEstudiante(req);
     const nivel = LEVELS.find(l => l.id === mr[1]); if (!nivel) fallo('Reto no encontrado.', 404);
@@ -573,14 +636,23 @@ async function api(req, res, url) {
 
   // ----- docentes -----
   if (p === '/api/docentes/registro' && m === 'POST') {
-    if (limited('regdoc:' + IP, 10, 3600e3)) fallo('Demasiados intentos de registro. Espera una hora.', 429);
+    if (limited('regdoc:' + IP, 30, 3600e3)) fallo('Demasiados intentos de registro. Espera una hora.', 429);
     const b = await body(req, 2000);
     const col = await db.colegio(b.colegio_id); if (!col) fallo('Elige tu colegio de la lista.');
     const cod = Buffer.from(String(b.codigo || '').trim()), esp = Buffer.from(CODIGO_DOCENTE);
     if (cod.length !== esp.length || !crypto.timingSafeEqual(cod, esp)) fallo('El código de acceso docente no es correcto.', 403);
-    const h = hashSecreto(validarClave(b.clave));
-    const d = await db.crearDocente({ usuario: validarUsuario(b.usuario), nombre: validarNombre(b.nombre), rol: 'docente', colegio_id: col.id, clave_sal: h.sal, clave_hash: h.hash });
-    return send(res, 200, docenteVista(d), { 'Set-Cookie': cookie(req, 'cf_doc', firmar({ t: 'd', id: d.id, exp: Date.now() + HORAS_DOCENTE * 3600e3 }), HORAS_DOCENTE * 3600) });
+    const usuario = validarUsuario(b.usuario), nombre = validarNombre(b.nombre), clave = validarClave(b.clave);
+    const salones = validarSalones(b.salones);
+    // se revisa antes de crear la cuenta, para no dejarla a medias si un salón ya existe
+    const existentes = new Set((await db.listarSalones(col.id)).map(x => x.grado + '-' + x.grupo));
+    const repetido = salones.find(x => existentes.has(x.grado + '-' + x.grupo));
+    if (repetido) fallo(`El salón ${repetido.grado}-${repetido.grupo} ya fue creado en este colegio por otro docente. Quítalo de la lista.`);
+    if (await db.docente(usuario)) fallo('Ese usuario ya existe. Elige otro.');
+    const h = hashSecreto(clave);
+    const d = await db.crearDocente({ usuario, nombre, rol: 'docente', colegio_id: col.id, clave_sal: h.sal, clave_hash: h.hash });
+    const creados = [];
+    for (const x of salones) creados.push(vistaSalon(await nuevoSalon(col.id, d.id, x), d));
+    return send(res, 200, Object.assign(docenteVista(d), { salones: creados }), { 'Set-Cookie': cookie(req, 'cf_doc', firmar({ t: 'd', id: d.id, exp: Date.now() + HORAS_DOCENTE * 3600e3 }), HORAS_DOCENTE * 3600) });
   }
   if (p === '/api/login' && m === 'POST') {
     if (limited('login:' + IP, 10, 15 * 60e3)) fallo('Demasiados intentos. Espera 15 minutos.', 429);
@@ -596,11 +668,12 @@ async function api(req, res, url) {
     const d = await exigirDocente(req);
     const col = await colegioDelPanel(d, url);
     const colegios = d.rol === 'admin' ? (await db.listarColegios()).map(c => ({ id: c.id, nombre: c.nombre, municipio: c.municipio, n_estudiantes: Number(c.n_estudiantes) })) : null;
-    if (!col) return send(res, 200, { docente: docenteVista(d), colegio: null, colegios: colegios || [], grupos: [], estudiantes: [] });
+    if (!col) return send(res, 200, { docente: docenteVista(d), colegio: null, colegios: colegios || [], grupos: [], salones: [], estudiantes: [] });
     const f = filtroDe(url);
     const est = await db.estudiantesConProgreso(col.id, f);
     return send(res, 200, {
       docente: docenteVista(d), colegio: { id: col.id, nombre: col.nombre, municipio: col.municipio }, colegios, filtro: f,
+      salones: (await db.listarSalones(col.id)).map(s => vistaSalon(s, d)),
       grupos: (await db.gruposDe(col.id)).map(g => ({ grado: g.grado, grupo: g.grupo, etiqueta: R.etiquetaGrado(g.grado, g.grupo), n: Number(g.n) })),
       estudiantes: est.map(e => {
         const retos = {}; Object.entries(e.retos).forEach(([id, x]) => { retos[id] = vistaProgreso(x); });
@@ -624,6 +697,36 @@ async function api(req, res, url) {
     if (d.rol !== 'admin') fallo('Solo una cuenta de administrador puede borrar todos los datos de un colegio.', 403);
     const col = await colegioDelPanel(d, url, await body(req, 500)); if (!col) fallo('No hay colegio.');
     await db.eliminarEstudiantes(col.id, false);
+    return send(res, 200, { ok: true });
+  }
+  // ----- salones del docente: código de registro y cupo -----
+  if (p === '/api/panel/salones' && m === 'POST') {
+    const d = await exigirDocente(req);
+    const b = await body(req, 1000);
+    const col = await colegioDelPanel(d, url, b); if (!col) fallo('Primero crea un colegio.');
+    const x = Object.assign(validarGrado(b.grado, b.grupo), { cupo: validarCupo(b.cupo) });
+    return send(res, 200, { salon: vistaSalon(await nuevoSalon(col.id, d.id, x), d) });
+  }
+  mr = /^\/api\/panel\/salones\/(\d+)\/(editar|codigo|borrar)$/.exec(p);
+  if (mr && m === 'POST') {
+    const d = await exigirDocente(req);
+    const s = await salonEditable(d, Number(mr[1]));
+    if (mr[2] === 'borrar') { await db.eliminarSalon(s.id); return send(res, 200, { ok: true }); }
+    if (mr[2] === 'codigo') {
+      // código nuevo: el anterior deja de servir (útil si se compartió por fuera del salón)
+      for (let i = 0; i < 5; i++) {
+        const nuevo = codigoSalon(s.grado, s.grupo);
+        if (await db.salonPorCodigo(nuevo)) continue;
+        await db.actualizarSalon(s.id, { codigo: nuevo });
+        return send(res, 200, { codigo: mostrarCodigo(nuevo) });
+      }
+      fallo('Intenta de nuevo.');
+    }
+    const b = await body(req, 500);
+    const cupo = validarCupo(b.cupo);
+    const n = Number(s.registrados);
+    if (cupo < n) fallo(`Ya hay ${n} estudiantes registrados en ${s.grado}-${s.grupo}; el cupo no puede ser menor. Si sobra alguno, elimínalo en la tabla de estudiantes.`);
+    await db.actualizarSalon(s.id, { cupo });
     return send(res, 200, { ok: true });
   }
   mr = /^\/api\/panel\/estudiantes\/(\d+)\/(pin|borrar)$/.exec(p);
@@ -777,7 +880,7 @@ async function start(port) {
     if (url.pathname.startsWith('/api/')) {
       try { await api(req, res, url); } catch (e) {
         if (e instanceof ErrorUsuario) send(res, e.code, { error: e.message });
-        else if (e.usuario) send(res, 400, { error: e.message });
+        else if (e.usuario) send(res, e.estado || 400, { error: e.message });
         else { console.error('API', url.pathname, e.message); send(res, e instanceof SyntaxError ? 400 : 500, { error: e instanceof SyntaxError ? 'Petición no válida.' : 'Error interno del servidor. Intenta de nuevo.' }); }
       }
       return;

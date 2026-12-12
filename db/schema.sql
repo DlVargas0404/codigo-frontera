@@ -51,6 +51,21 @@ CREATE TABLE IF NOT EXISTS estudiantes (
 CREATE UNIQUE INDEX IF NOT EXISTS ux_estudiantes_seudonimo ON estudiantes (colegio_id, lower(seudonimo));
 CREATE INDEX IF NOT EXISTS idx_estudiantes_grado ON estudiantes (colegio_id, grado, grupo);
 
+-- Salones: el docente crea uno por cada grado-grupo que tiene a cargo.
+--  · codigo: lo entrega a sus estudiantes; sin él no se pueden registrar.
+--  · cupo:   número de estudiantes del salón; cuando se llena, nadie más puede crear cuenta en él.
+CREATE TABLE IF NOT EXISTS salones (
+  id          SERIAL PRIMARY KEY,
+  colegio_id  INTEGER     NOT NULL REFERENCES colegios(id) ON DELETE CASCADE,
+  docente_id  INTEGER     REFERENCES docentes(id) ON DELETE SET NULL,
+  grado       SMALLINT    NOT NULL CHECK (grado BETWEEN 6 AND 11),
+  grupo       VARCHAR(2)  NOT NULL,
+  codigo      VARCHAR(12) NOT NULL UNIQUE,
+  cupo        SMALLINT    NOT NULL CHECK (cupo BETWEEN 1 AND 60),
+  creado      TIMESTAMPTZ NOT NULL DEFAULT now(),
+  UNIQUE (colegio_id, grado, grupo)
+);
+
 -- Catálogo de retos (el servidor lo sincroniza con js/levels.js al arrancar)
 CREATE TABLE IF NOT EXISTS retos (
   id        VARCHAR(5)   PRIMARY KEY,

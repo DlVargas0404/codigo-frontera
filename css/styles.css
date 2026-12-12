@@ -369,3 +369,38 @@ button:focus-visible, a:focus-visible, .rdot:focus-visible, select:focus-visible
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* ---------- Salones: código de registro y número de estudiantes ---------- */
+.codigo-salon { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; letter-spacing: .08em; text-transform: uppercase; font-size: 1.05rem; }
+.salon-prev { margin-top: -4px; }
+.salon-prev.ok { color: var(--teal); }
+.salon-prev.err { color: var(--coral); }
+.salones-reg { border: 2px dashed var(--line); border-radius: 14px; padding: 10px 14px 14px; margin: 6px 0 4px; }
+.salones-reg legend { padding: 0 6px; font-weight: 700; color: var(--amber); }
+.salon-fila { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.salon-fila .mini { margin-bottom: 6px; }
+.salones { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; margin: 10px 0 14px; }
+.salon { background: var(--panel2); border: 2px solid #070B1C; box-shadow: 0 4px 0 #070B1C; border-radius: 16px; padding: 12px 14px; display: grid; gap: 10px;
+  transition: box-shadow .2s ease, transform .15s ease, border-color .2s ease; }
+.salon:hover { border-color: rgb(var(--brillo)); box-shadow: 0 0 18px rgba(var(--brillo), .3), 0 4px 0 #070B1C; transform: translateY(-2px); }
+.salon.lleno { border-color: rgba(255, 107, 129, .7); }
+.salon-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.salon-curso { font-size: 1.5rem; color: var(--amber); }
+.codigo-btn { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 1.15rem; letter-spacing: .1em; padding: 8px 10px; border-radius: 12px;
+  background: var(--bg); border: 2px dashed var(--teal); color: var(--ink); text-align: center; cursor: copy; }
+.codigo-btn span { color: var(--teal); font-size: .9rem; }
+.cupo { display: grid; gap: 4px; font-size: .9rem; }
+.cupo-barra { height: 10px; border-radius: 6px; background: var(--bg); border: 1px solid var(--line); overflow: hidden; }
+.cupo-barra div { height: 100%; background: linear-gradient(90deg, var(--teal), var(--amber)); border-radius: 6px; transition: width .4s ease; }
+.salon.lleno .cupo-barra div { background: var(--coral); }
+.salon-acc { gap: 6px; }
+.salon-acc .mini { margin-left: 0; }
+.salon-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 10px; align-items: end; }
+.codigos-lista { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 8px; }
+.codigos-lista li { display: flex; justify-content: space-between; align-items: center; gap: 12px; background: var(--panel2); border-radius: 12px; padding: 8px 12px; color: var(--ink); }
+.codigos-lista code { font-size: 1.1rem; letter-spacing: .1em; color: var(--amber); }
+@media (max-width: 640px) { .salon-form, .salon-fila { grid-template-columns: 1fr 1fr; } }
+.salon-form label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
+.salones { grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); }
+.salon-acc { flex-wrap: nowrap; }
+.salon-acc .danger { margin-left: auto; }

@@ -54,13 +54,9 @@
             <button class="primary full" type="submit">Entrar →</button>
           </form>
           <form id="formRegistro" class="grid2 hidden" autocomplete="off">
-            <label class="full">Colegio<input type="hidden" id="reColegio"><div class="combo" data-for="reColegio" data-placeholder="Escribe el nombre de tu colegio…"></div></label>
+            <label class="full">Código de tu salón<input id="reCodigo" class="codigo-salon" maxlength="14" required autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ej.: 6A-K7M2QX"></label>
+            <p class="muted small full salon-prev" id="reSalonPrev">Te lo entrega tu docente. Con él quedas en tu colegio y en tu curso.</p>
             <label class="full">Seudónimo (no uses tu nombre real)<input id="reNick" maxlength="20" required placeholder="por ejemplo: halcon_7"></label>
-            <label>Grado<select id="reGrado" required>
-              <option value="">Elige…</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option>
-            </select></label>
-            <label>Grupo<input id="reGrupo" maxlength="2" required placeholder="01, 02, A, B…"></label>
-            <p class="muted small full" id="reGradoPrev">Tu curso se verá así: <b>—</b></p>
             <label class="full">Edad
               <select id="reEdad"><option value="menor">Menos de 13 años</option><option value="mayor" selected>13 años o más</option></select>
             </label>
@@ -250,6 +246,12 @@ else:
         <label>Usuario<input id="drUser" required maxlength="32" placeholder="ej.: profe.tecnologia" autocomplete="username"></label>
         <label>Contraseña (mínimo 10 caracteres)<input id="drPass" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
         <label>Repite la contraseña<input id="drPass2" type="password" required minlength="10" maxlength="128" autocomplete="new-password"></label>
+        <fieldset class="salones-reg">
+          <legend>Tus salones</legend>
+          <p class="muted small">Agrega cada salón que tienes a cargo y cuántos estudiantes tiene. A cada uno le damos un <b>código</b> para que tus estudiantes se registren; cuando el salón se llena, nadie más puede crear cuenta en él. También puedes agregarlos después, desde el panel.</p>
+          <div id="drSalones"></div>
+          <button class="ghost mini" type="button" id="drAddSalon">+ Agregar otro salón</button>
+        </fieldset>
         <p id="drErr" class="err hidden"></p>
         <button class="primary" type="submit">Crear cuenta docente</button>
       </form>
@@ -271,6 +273,18 @@ else:
         </div>
       </div>
       <div id="kpis" class="kpis"></div>
+      <div class="card" id="pnSalonesCard">
+        <h3>Salones y códigos de registro</h3>
+        <p class="muted small">Entrega a cada salón su código. Los estudiantes lo escriben al crear su cuenta y quedan en su colegio y su curso. Cuando se completa el número de estudiantes, nadie más puede registrarse en ese salón.</p>
+        <div id="pnSalones"></div>
+        <form id="pnSalonForm" class="salon-form">
+          <label>Grado<select id="psGrado" required><option value="">Elige…</option><option>6</option><option>7</option><option>8</option><option>9</option><option>10</option><option>11</option></select></label>
+          <label>Grupo<input id="psGrupo" maxlength="2" required placeholder="01, A…"></label>
+          <label>Estudiantes<input id="psCupo" type="number" min="1" max="60" required placeholder="ej.: 12"></label>
+          <button class="primary" type="submit">Crear salón</button>
+        </form>
+        <p id="psErr" class="err hidden"></p>
+      </div>
       <div class="card"><h3>Estudiantes</h3><div id="panelTable" class="tablewrap"></div></div>
       <div class="card"><h3>Clasificación</h3><div id="pnRank"></div></div>
       <div class="card"><h3>Retos donde más se piden pistas</h3><div id="hintChart"></div></div>
@@ -354,10 +368,10 @@ else:
   <dialog id="dlg">
     <form method="dialog" id="dlgForm">
       <h3 id="dlgTitle"></h3>
-      <p id="dlgText" class="muted"></p>
+      <div id="dlgText" class="muted"></div>
       <input id="dlgInput" class="hidden" autocomplete="off">
       <div class="row end">
-        <button value="no" class="ghost" type="submit" formnovalidate>Cancelar</button>
+        <button value="no" class="ghost" id="dlgNo" type="submit" formnovalidate>Cancelar</button>
         <button value="si" class="primary" id="dlgOk" type="submit">Aceptar</button>
       </div>
     </form>

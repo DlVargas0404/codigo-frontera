@@ -28,10 +28,12 @@
     return new Promise((resolve) => {
       const d = $('dlg');
       $('dlgTitle').textContent = o.titulo || '';
-      $('dlgText').textContent = o.texto || '';
+      // o.html: contenido ya escapado por quien llama; o.soloOk: aviso sin botón «Cancelar»
+      if (o.html) $('dlgText').innerHTML = o.html; else $('dlgText').textContent = o.texto || '';
+      $('dlgNo').classList.toggle('hidden', !!o.soloOk);
       const inp = $('dlgInput');
       inp.classList.toggle('hidden', !o.campo);
-      inp.value = ''; inp.placeholder = o.placeholder || ''; inp.type = o.tipo || 'text';
+      inp.value = o.valor || ''; inp.placeholder = o.placeholder || ''; inp.type = o.tipo || 'text';
       if (o.patron) inp.setAttribute('pattern', o.patron); else inp.removeAttribute('pattern');
       inp.required = !!o.campo;
       $('dlgOk').textContent = o.boton || 'Aceptar';
@@ -149,10 +151,10 @@
   CF.buscadores = BUS;
   function llenarColegios() {
     const items = COLEGIOS.map(c => ({ id: c.id, nombre: c.nombre, detalle: c.municipio && c.municipio !== 'Cúcuta' ? c.municipio : '' }));
-    ['enColegio', 'reColegio', 'drColegio'].forEach(id => BUS[id] && BUS[id].setItems(items));
+    ['enColegio', 'drColegio'].forEach(id => BUS[id] && BUS[id].setItems(items));
     try {
       const ult = localStorage.getItem('cf_colegio');
-      if (ult && COLEGIOS.some(c => String(c.id) === ult)) { if (!$('enColegio').value) BUS.enColegio.set(ult); if (!$('reColegio').value) BUS.reColegio.set(ult); }
+      if (ult && COLEGIOS.some(c => String(c.id) === ult)) { if (!$('enColegio').value) BUS.enColegio.set(ult); }
     } catch (e) { /* nada */ }
     $('sinColegios').classList.toggle('hidden', COLEGIOS.length > 0);
   }
@@ -190,11 +192,23 @@
   }
   $('tabEntrar').onclick = () => tab('entrar');
   $('tabRegistro').onclick = () => tab('registro');
-  function prevGrado() {
-    const g = $('reGrado').value, gr = R.normalizarGrupo($('reGrupo').value);
-    $('reGradoPrev').innerHTML = 'Tu curso se verá así: <b>' + (g && gr ? esc(R.etiquetaGrado(g, gr)) : '—') + '</b>';
-  }
-  $('reGrado').onchange = prevGrado; $('reGrupo').oninput = prevGrado;
+  // Código del salón: al escribirlo se muestra a qué colegio y curso pertenece y si aún hay cupo
+  const PREV_SALON = 'Te lo entrega tu docente. Con él quedas en tu colegio y en tu curso.';
+  let tSalon = null;
+  function prevSalon(html, clase) { const p = $('reSalonPrev'); p.innerHTML = html; p.className = 'small full salon-prev ' + (clase || 'muted'); }
+  $('reCodigo').oninput = () => {
+    clearTimeout(tSalon);
+    const c = $('reCodigo').value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    if (c.length < 8) { prevSalon(PREV_SALON); return; }
+    prevSalon('Buscando el salón…');
+    tSalon = setTimeout(async () => {
+      try {
+        const s = await apiCall('/api/salones/' + encodeURIComponent(c));
+        if (s.lleno) prevSalon(`<b>${esc(s.curso)}</b> · ${esc(s.colegio.nombre)}<br>Este salón ya está completo. Si eres parte de él, avísale a tu docente.`, 'err');
+        else prevSalon(`✓ Salón <b>${esc(s.curso)}</b> · ${esc(s.colegio.nombre)} · ${s.cupos_libres === 1 ? 'queda 1 cupo' : 'quedan ' + s.cupos_libres + ' cupos'}`, 'ok');
+      } catch (e) { prevSalon(esc(e.message), 'err'); }
+    }, 350);
+  };
   function errEn(id, msg) { $(id).textContent = msg; $(id).classList.toggle('hidden', !msg); }
 
   $('formEntrar').onsubmit = async (ev) => {
@@ -209,14 +223,15 @@
   };
   $('formRegistro').onsubmit = async (ev) => {
     ev.preventDefault(); errEn('reErr', '');
-    if (!$('reColegio').value) return errEn('reErr', 'Escribe el nombre de tu colegio y elígelo de la lista.');
+    if (!$('reCodigo').value.trim()) return errEn('reErr', 'Escribe el código de tu salón. Te lo entrega tu docente.');
     if ($('rePin').value !== $('rePin2').value) return errEn('reErr', 'Los dos PIN no coinciden.');
-    if (!R.normalizarGrupo($('reGrupo').value)) return errEn('reErr', 'El grupo debe ser un número (01, 02…) o una letra (A, B…).');
     try {
       PERFIL = await apiCall('/api/estudiantes/registro', { body: {
-        colegio_id: Number($('reColegio').value), seudonimo: $('reNick').value.trim(), grado: Number($('reGrado').value),
-        grupo: $('reGrupo').value, edad: $('reEdad').value, pin: $('rePin').value } });
-      try { localStorage.setItem('cf_colegio', $('reColegio').value); } catch (e) { /* nada */ }
+        codigo_salon: $('reCodigo').value, seudonimo: $('reNick').value.trim(), edad: $('reEdad').value, pin: $('rePin').value } });
+      const col = PERFIL.estudiante.colegio;
+      try { if (col) localStorage.setItem('cf_colegio', String(col.id)); } catch (e) { /* nada */ }
+      if (col && BUS.enColegio) BUS.enColegio.set(String(col.id));
+      $('reCodigo').value = ''; prevSalon(PREV_SALON);
       $('rePin').value = $('rePin2').value = '';
       toast(`Cuenta creada: <b>${esc(PERFIL.estudiante.seudonimo)}</b> · ${esc(PERFIL.estudiante.grado_grupo)}. Recuerda tu PIN.`, 5000);
       show('scrPlace');

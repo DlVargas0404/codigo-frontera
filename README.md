@@ -19,6 +19,7 @@ Proyecto Integrador AR (167410) · Ingeniería de Sistemas · Universidad de Pam
 | Puntaje por tiempo | Hecho |
 | Clasificación | Hecho |
 | Registro de docentes | Hecho |
+| Salones con código de registro y cupo | Hecho |
 | Administración (estadísticas y control de cuentas) | Hecho |
 | Base de datos | Hecho |
 | Retos y tutor | Hecho |
@@ -34,7 +35,16 @@ Detalle de cada componente:
   - El administrador puede agregar colegios que falten; el formulario avisa si ya hay uno con nombre parecido.
   - `CF_SIN_CATALOGO=si` evita cargar el catálogo.
 
-- **Registro de estudiantes:** seudónimo, colegio, grado (6 a 11) y grupo (`6-01`, `6-02`, `6-A`, `6-B`…), con PIN de 4 a 6 números.
+- **Registro de estudiantes:** el estudiante escribe el **código de su salón** (se lo da su docente), un seudónimo y un PIN de 4 a 6 números.
+  - El código lo deja en su colegio, su grado (6 a 11) y su grupo (`6-01`, `6-A`…). Al escribirlo, el juego muestra a qué colegio y curso pertenece y cuántos cupos quedan.
+  - No importan las mayúsculas, los espacios ni el guion.
+  - Sin un código válido no se puede crear cuenta.
+- **Salones y cupo:** cada docente crea sus salones (grado, grupo y número de estudiantes) al registrarse o después, en **Panel docente → Salones y códigos de registro**.
+  - Cada salón recibe un código, p. ej. `6A-K7M2QX`.
+  - Cuando se completa el número de estudiantes, nadie más puede registrarse en ese salón. Así se evitan cuentas extra.
+  - El docente puede cambiar el número (nunca por debajo de los ya registrados), pedir un código nuevo (el anterior deja de servir) o eliminar el salón (los estudiantes registrados se conservan).
+  - Solo el docente que creó el salón, o el administrador, puede cambiarlo. Los estudiantes simulados no ocupan cupo.
+  - Con PostgreSQL, el cupo se revisa dentro de una transacción: aunque muchos se registren al mismo tiempo, no se pasa del número.
 - **Datos separados por colegio:** cada docente ve solo su colegio; el administrador ve todos.
 - **Ruta de retos:** es un camino visual. Cada reto se abre al superar el anterior, y el bloqueo se aplica en el servidor.
 - **Verificación en el servidor:** el servidor vuelve a ejecutar cada solución en todos los mapas del reto antes de darlo por superado.
@@ -167,7 +177,7 @@ DATABASE_URL=postgres://... CF_PRUEBA_LIMPIAR_PG=si node tests/test_servidor.js 
 
 - `test_retos.js` (16 pruebas): solución de referencia de cada reto, tercera pista y mensajes de error en español.
 - `test_buscador.js` (10 pruebas): búsqueda sin tildes y en cualquier orden, catálogo sin repetidos ni jardines.
-- `test_servidor.js` (87 pruebas): sección de administración (permisos, estadísticas con filtros, edición de estudiantes y docentes), catálogo de colegios, código de acceso docente, requisitos y salida de los retos, registro de docentes y estudiantes, formato de grados, separación por colegio, desbloqueo de la ruta, verificación en el servidor, cronómetro, puntaje, Top 5, permisos, cookies y archivos protegidos.
+- `test_servidor.js` (114 pruebas): salones (código de registro, cupo lleno, permisos, código nuevo), sección de administración (permisos, estadísticas con filtros, edición de estudiantes y docentes), catálogo de colegios, código de acceso docente, requisitos y salida de los retos, registro de docentes y estudiantes, formato de grados, separación por colegio, desbloqueo de la ruta, verificación en el servidor, cronómetro, puntaje, Top 5, permisos, cookies y archivos protegidos.
 - GitHub Actions (`.github/workflows/pruebas.yml`) ejecuta las pruebas con archivo local y con un PostgreSQL 16 real en cada envío.
 
 ## Estructura
@@ -202,6 +212,7 @@ crear_docente.bat        crea la cuenta de administrador en Windows
 ```
 colegios (id, nombre, municipio, codigo_docente, origen: catalogo | manual)
    ├── docentes (id, usuario, nombre, rol, colegio_id → colegios, clave_sal, clave_hash)
+   ├── salones (id, colegio_id → colegios, docente_id → docentes, grado, grupo, codigo, cupo)
    └── estudiantes (id, colegio_id → colegios, seudonimo, grado 6–11, grupo, banda_edad, ruta, pin_hash)
            └── progreso (estudiante_id → estudiantes, reto_id → retos, intentos, pistas, tiempo_seg,
                          completado, tiempo_completado_seg, puntaje, estrellas, sin_pistas, completado_en)
